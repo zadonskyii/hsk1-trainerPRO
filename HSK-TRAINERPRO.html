@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HSK 1 Trainer Pro</title>
+
+<!-- Premium SVG Favicon "Learn" (学) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23800f2e'/><rect x='5' y='5' width='90' height='90' rx='15' fill='none' stroke='%23d4af37' stroke-width='4'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f3e5ab' font-family='sans-serif' font-weight='bold'>学</text></svg>">
+
+<!-- Three.js & Hanzi Writer -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --red-imperial: #800f2e;
+    --red-bright: #c0392b;
+    --gold-main: #d4af37;
+    --gold-light: #f5df8c;
+    --bg-paper: #f8f1e1;
+    --text: #2c1810;
+    --text-muted: #7a6859;
+    --card-bg: #fffbf0;
+    --card-shadow: 0 12px 28px rgba(128, 15, 46, 0.15);
+  }
+
+  /* Тёмная тема */
+  [data-theme="dark"] {
+    --red-imperial: #4a081a;
+    --red-bright: #961919;
+    --gold-main: #c09b28;
+    --gold-light: #4a3c11;
+    --bg-paper: #161210;
+    --text: #e6dfd5;
+    --text-muted: #96897c;
+    --card-bg: #1e1815;
+    --card-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  /* КЛАССИЧЕСКИЙ МИНИМАЛИЗМ V1 */
+  [data-theme="classic"] {
+    --red-imperial: #c0392b;
+    --red-bright: #e74c3c;
+    --gold-main: #f1c40f;
+    --gold-light: #ffffff;
+    --bg-paper: #fdf6ec;
+    --text: #2c3e50;
+    --text-muted: #7f8c8d;
+    --card-bg: #ffffff;
+    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg-paper);
+    /* background: url('images/bg-main.jpg') center / cover no-repeat fixed; */
+    min-height: 100vh;
+    padding: 15px 10px;
+    overflow-x: hidden;
+  }
+
+  /* Отключаем все тяжелые графические элементы в режиме Классики */
+  [data-theme="classic"] #mountains-bg,
+  [data-theme="classic"] #three-bg { display: none !important; }
+  [data-theme="classic"] body { background: #fdf6ec !important; }
+  [data-theme="classic"] header { background: linear-gradient(135deg, #c0392b, #e74c3c) !important; border: none; box-shadow: 0 6px 20px rgba(0,0,0,.15); border-radius: 16px; }
+  [data-theme="classic"] .face { border: none !important; outline: none !important; box-shadow: 0 8px 24px rgba(0,0,0,.12); background-image: none !important; border-radius: 18px; }
+  [data-theme="classic"] .box-container, [data-theme="classic"] .modal-body { border: none !important; box-shadow: 0 4px 14px rgba(0,0,0,.08) !important; }
+  [data-theme="classic"] .box-container::after, [data-theme="classic"] .modal-body::after, [data-theme="classic"] header::after { display: none !important; }
+  [data-theme="classic"] .srs-card { border: none; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,.05); background: #ffffff; }
+  [data-theme="classic"] .srs-card::before, [data-theme="classic"] .srs-card::after { display: none !important; }
+  [data-theme="classic"] .btn-again { background: #e74c3c !important; border: none; box-shadow: none; border-radius: 12px; }
+  [data-theme="classic"] .btn-know { background: #2ecc71 !important; border: none; box-shadow: none; border-radius: 12px; }
+  [data-theme="classic"] .nav-controls { border: none; box-shadow: none; background: transparent; }
+  [data-theme="classic"] .tab-btn { border: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); background: #ffffff; color: #2c3e50; border-radius: 30px; }
+  [data-theme="classic"] .tab-btn.active { background: #c0392b; color: #ffffff; }
+  [data-theme="classic"] .stroke-btn { border: none; background: #c0392b; color: #ffffff; }
+  [data-theme="classic"] .icon-btn { border: none; background: rgba(255,255,255,0.2); color: #fff; box-shadow: none; }
+
+  /* Красные горы (Векторный SVG фон) */
+  #mountains-bg {
+    position: fixed;
+    bottom: 0; left: 0; width: 100vw; height: 50vh;
+    z-index: -1; pointer-events: none;
+    background-image: 
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23c0392b' fill-opacity='0.15' d='M0,224L120,160L240,256L360,128L480,224L600,64L720,256L840,96L960,224L1080,128L1200,288L1320,160L1440,256L1440,320L1320,320L1200,320L1080,320L960,320L840,320L720,320L600,320L480,320L360,320L240,320L120,320L0,320Z'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23800f2e' fill-opacity='0.25' d='M0,288L80,224L160,288L240,160L320,288L400,128L480,256L560,96L640,288L720,160L800,288L880,128L960,288L1040,160L1120,256L1200,96L1280,224L1360,160L1440,288L1440,320L1360,320L1280,320L1200,320L1120,320L1040,320L960,320L880,320L800,320L720,320L640,320L560,320L480,320L400,320L320,320L240,320L160,320L80,320L0,320Z'/%3E%3C/svg%3E");
+    background-size: cover; background-position: bottom; background-repeat: no-repeat;
+  }
+
+  #three-bg { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -2; pointer-events: none; }
+
+  /* SPLASH SCREEN */
+  #splash {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: var(--red-imperial); color: var(--gold-light);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 100000; transition: opacity 0.4s ease, visibility 0.4s;
+  }
+  .coin { position: relative; width: 70px; height: 70px; margin: 20px auto; transform-style: preserve-3d; animation: spin 2s linear infinite; }
+  .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--gold-main); border: 4px solid #a83232; display: flex; justify-content: center; align-items: center; backface-visibility: hidden; }
+  .coin-face::after { content: ''; width: 20px; height: 20px; background: var(--red-imperial); border: 2px solid #a83232; }
+  .coin-front { transform: translateZ(6px); } .coin-back { transform: rotateY(180deg) translateZ(6px); }
+  .coin-edge { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 6px solid #b78a22; box-sizing: border-box; }
+  @keyframes spin { 0% { transform: rotateY(0deg) rotateX(15deg); } 100% { transform: rotateY(360deg) rotateX(15deg); } }
+
+  /* Header */
+  header {
+    max-width: 850px; margin: 0 auto 15px; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(135deg, var(--red-imperial), var(--red-bright));
+    /* background: url('images/header-bg.png') center / 100% 100% no-repeat; */
+    padding: 12px 25px; border-radius: 40px; color: var(--gold-light);
+    box-shadow: var(--card-shadow); border: 2px solid var(--gold-main); position: relative; overflow: hidden;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 8px; z-index: 1; }
+  .header-btns { display: flex; gap: 10px; z-index: 1; }
+  .icon-btn {
+    background: var(--bg-paper); border: 1px solid var(--gold-main); color: var(--red-imperial);
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1.1rem;
+    display: flex; justify-content: center; align-items: center; transition: 0.2s;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* Navigation Tabs */
+  .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 850px; margin: 0 auto 20px; }
+  .tab-btn {
+    padding: 8px 18px; border: 2px solid var(--gold-main); background: var(--card-bg);
+    color: var(--red-imperial); font-weight: 700; font-size: 0.9rem; border-radius: 25px;
+    cursor: pointer; transition: 0.2s; box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+  }
+  .tab-btn.active { background: var(--red-bright); color: var(--gold-light); box-shadow: 0 4px 12px rgba(128, 15, 46, 0.4); }
+
+  /* Panels */
+  .panel { display: none; max-width: 850px; margin: 0 auto; animation: fadeIn 0.2s ease-out; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SRS Stats (Свитки) */
+  .srs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 480px; margin: 0 auto 15px; }
+  .srs-card {
+    background: var(--card-bg); border-top: 3px solid var(--gold-main); border-bottom: 3px solid var(--gold-main);
+    padding: 8px; position: relative; text-align: center; box-shadow: var(--card-shadow); border-radius: 4px;
+    /* background: url('images/scroll-bg.png') center / 100% 100% no-repeat; border: none; */
+  }
+  .srs-card::before, .srs-card::after {
+    content: ''; position: absolute; width: 8px; height: calc(100% + 10px); top: -5px;
+    background: linear-gradient(to right, #8b5a2b, #d4af37, #8b5a2b); border-radius: 4px; box-shadow: 1px 2px 4px rgba(0,0,0,0.3);
+  }
+  .srs-card::before { left: -4px; } .srs-card::after { right: -4px; }
+  .srs-card span { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
+  .srs-card b { font-size: 1.4rem; display: block; color: var(--red-imperial); line-height: 1.1; margin-top: 2px;}
+
+  /* Flashcards Frame */
+  .flashcard { perspective: 1000px; max-width: 480px; height: 380px; margin: 0 auto 15px; cursor: pointer; }
+  .inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+  .flashcard.flipped .inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; width: 100%; height: 100%; backface-visibility: hidden; background: var(--card-bg);
+    border: 8px solid var(--red-imperial); border-radius: 12px; box-shadow: var(--card-shadow); padding: 18px;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
+    outline: 2px solid var(--gold-main); outline-offset: -12px;
+    /* background-image: url('images/card-frame.png'); background-size: 100% 100%; border: none; outline: none; */
+  }
+  
+  .card-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); z-index: 2; }
+  .badge { padding: 4px 10px; border-radius: 8px; border: 1px solid var(--gold-main); background: var(--bg-paper); }
+  .badge-new { color: var(--text); } .badge-review { color: var(--red-bright); } .badge-learned { color: #27ae60; }
+  
+  .hanzi-main { font-family: 'Noto Serif SC', serif; font-size: 6.5rem; font-weight: 900; color: var(--red-imperial); margin: auto 0; z-index: 2; }
+  
+  .stroke-btn { background: var(--red-imperial); border: 2px solid var(--gold-main); color: var(--gold-light); padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; cursor: pointer; z-index: 2; }
+  .face.back { transform: rotateY(180deg); justify-content: center; }
+  .pinyin-text { font-size: 2rem; font-weight: 800; color: var(--red-bright); font-family: 'Noto Serif SC', serif; }
+  .meaning-text { font-size: 1.3rem; font-weight: 700; margin-bottom: 15px; color: var(--text); }
+  .example-box { background: rgba(212, 175, 55, 0.1); border: 1px solid var(--gold-main); padding: 12px; border-radius: 8px; width: 100%; text-align: center; z-index: 2; }
+
+  /* SRS Control Buttons */
+  .srs-btns { display: flex; gap: 15px; max-width: 480px; margin: 0 auto 15px; }
+  .srs-action-btn {
+    flex: 1; padding: 14px; font-size: 1rem; font-weight: 800; cursor: pointer; color: #fff;
+    border-radius: 25px; transition: 0.2s; border: 2px solid var(--gold-main);
+  }
+  .srs-action-btn:active { transform: scale(0.96); }
+  .btn-again { background: linear-gradient(135deg, #c0392b, #9b2d20); box-shadow: inset 0 0 0 3px var(--red-bright), 0 4px 10px rgba(0,0,0,0.2); /* background: url('images/btn-red.png') center / 100% 100%; border: none; box-shadow: none; */ }
+  .btn-know { background: #196f3d; box-shadow: inset 0 0 0 3px #2ecc71, 0 4px 10px rgba(0,0,0,0.2); /* background: url('images/btn-green.png') center / 100% 100%; border: none; box-shadow: none; */ }
+
+  .nav-controls { display: flex; justify-content: center; align-items: center; gap: 15px; max-width: 480px; margin: 0 auto; background: var(--bg-paper); padding: 8px 12px; border: 2px solid var(--gold-main); border-radius: 8px; box-shadow: var(--card-shadow); }
+  .nav-controls button { background: none; border: none; color: var(--text); cursor: pointer; font-weight: 700; }
+  .counter { font-weight: 700; color: var(--text); }
+
+  /* Containers */
+  .box-container { background: var(--card-bg); border: 2px solid var(--red-imperial); border-radius: 12px; padding: 20px; box-shadow: var(--card-shadow); position: relative; }
+  .box-container::after { content: ''; position: absolute; top: 4px; left: 4px; right: 4px; bottom: 4px; border: 1px solid var(--gold-main); pointer-events: none; border-radius: 8px;}
+
+  .search-input { width: 100%; padding: 12px 18px; border-radius: 8px; border: 2px solid var(--gold-main); background: var(--bg-paper); color: var(--text); font-size: 1rem; margin-bottom: 15px; font-family: inherit; font-weight: 600; outline: none; }
+  
+  .vocab-card-row { border-bottom: 1px solid var(--border-gold); padding: 12px 0; position: relative; z-index: 2; }
+  .vocab-hz { font-family: 'Noto Serif SC', serif; font-size: 1.8rem; font-weight: 900; color: var(--red-imperial); }
+  .vocab-py { font-weight: 700; color: var(--gold-main); margin-left: 8px;}
+
+  /* Quiz */
+  .quiz-hz { font-family: 'Noto Serif SC', serif; font-size: 4rem; font-weight: 900; color: var(--red-imperial); margin: 15px 0; }
+  .quiz-opts { display: grid; gap: 10px; margin-top: 15px; position: relative; z-index: 2;}
+  .quiz-opt-btn { padding: 14px; border-radius: 8px; border: 2px solid var(--gold-main); background: var(--bg-paper); color: var(--text); font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+  .quiz-opt-btn.correct { background: #27ae60 !important; color: #fff !important; }
+  .quiz-opt-btn.wrong { background: var(--red-bright) !important; color: #fff !important; }
+
+  /* Lessons & Grammar */
+  .lesson-card { border-bottom: 1px solid var(--border-gold); padding: 16px 0; position: relative; z-index: 2; }
+  .lesson-card:last-child { border-bottom: none; }
+  .lesson-title { font-size: 1.1rem; font-weight: 800; color: var(--red-imperial); }
+  
+  .progress-bg { width: 100%; height: 8px; background: rgba(212, 175, 55, 0.2); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+  .progress-fill { height: 100%; background: var(--gold-main); transition: width 0.3s; }
+  .lesson-actions { display: flex; gap: 8px; }
+  .lesson-btn { flex: 1; padding: 10px; border-radius: 8px; border: 2px solid var(--gold-main); background: var(--bg-paper); color: var(--red-imperial); font-weight: 700; cursor: pointer; }
+  .lesson-btn.primary { background: var(--red-imperial); color: var(--gold-light); }
+
+  /* Modals */
+  .modal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.7); display: none; justify-content: center; align-items: center; z-index: 10000; }
+  .modal.active { display: flex; }
+  .modal-body { background: var(--card-bg); border: 4px solid var(--red-imperial); padding: 20px; border-radius: 12px; max-width: 380px; width: 90%; text-align: center; position: relative; }
+  .modal-body::after { content: ''; position: absolute; top: 4px; left: 4px; right: 4px; bottom: 4px; border: 1px solid var(--gold-main); pointer-events: none; border-radius: 6px; }
+
+  #hanzi-writer-target { width: 220px; height: 220px; margin: 15px auto; background: #fff; border: 2px solid var(--gold-main); position: relative; z-index: 2; border-radius: 8px; }
+
+  .audio-icon-btn { background: none; border: none; cursor: pointer; font-size: 1.3rem; vertical-align: middle; transition: transform 0.2s; }
+  .audio-icon-btn:hover { transform: scale(1.2); }
+  footer { text-align: center; margin-top: 25px; color: var(--text-muted); font-size: 0.85rem; font-weight:600; padding-bottom: 20px;}
+
+  @media (max-width: 480px) {
+    .hanzi-main { font-size: 5rem; }
+    .flashcard { height: 360px; }
+    .srs-btns { flex-direction: column; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="three-bg"></canvas>
+<div id="mountains-bg"></div>
+
+<!-- Splash Screen (Загрузка) -->
+<div id="splash">
+  <div style="text-align:center;">
+    <h1 style="font-size:2.5rem; margin:0; font-family:'Noto Serif SC', serif; color: var(--gold-main);">HSK 1 Trainer</h1>
+    <div class="coin">
+      <div class="coin-face coin-front"></div>
+      <div class="coin-edge"></div>
+      <div class="coin-back"></div>
+    </div>
+    <p style="font-weight: 600; margin-bottom: 10px;">Загрузка свитков...</p>
+    <div style="width: 180px; height: 6px; background: rgba(255,255,255,0.2); margin: 0 auto; border-radius: 3px; overflow: hidden;">
+      <div id="splash-bar" style="width: 0%; height: 100%; background: var(--gold-main); transition: width 0.1s;"></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <h1><span>🏮</span> HSK 1 Trainer</h1>
+  <div class="header-btns">
+    <button class="icon-btn" id="settingsBtn">⚙️</button>
+    <button class="icon-btn" id="themeToggle">🌙</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="cards">Карточки</button>
+  <button class="tab-btn" data-tab="vocab">Словарь</button>
+  <button class="tab-btn" data-tab="quiz">Тест</button>
+  <button class="tab-btn" data-tab="grammar">Грамматика</button>
+  <button class="tab-btn" data-tab="dialogues">Диалоги</button>
+  <button class="tab-btn" data-tab="lessons">Мои уроки</button>
+</div>
+
+<!-- FLASHCARDS -->
+<div class="panel active" id="cards">
+  <div class="srs-bar">
+    <div class="srs-card"><span>Новые</span><b id="countNew" style="color:var(--text)">0</b></div>
+    <div class="srs-card"><span>В процессе</span><b id="countReview" style="color:var(--red-bright)">0</b></div>
+    <div class="srs-card"><span>Выучено</span><b id="countLearned" style="color:#2ecc71">0</b></div>
+  </div>
+
+  <div class="flashcard" id="flashcard">
+    <div class="inner">
+      <div class="face front">
+        <div class="card-top">
+          <span id="cardBadge" class="badge badge-new">🆕 Новое</span>
+          <span id="cardWordId">#1</span>
+        </div>
+        <div class="hanzi-main" id="cardHanzi">汉字</div>
+        <button class="stroke-btn" onclick="event.stopPropagation(); openStrokeModal()">✍️ Порядок черт</button>
+      </div>
+      <div class="face back" id="cardBackContent"></div>
+    </div>
+  </div>
+
+  <div class="srs-btns">
+    <button class="srs-action-btn btn-again" id="btnAgain">❌ Повторить</button>
+    <button class="srs-action-btn btn-know" id="btnKnow">✅ Знаю</button>
+  </div>
+
+  <div class="nav-controls">
+    <button id="prevCard">← Назад</button>
+    <span class="counter" id="counter">1 / 1</span>
+    <button id="nextCard">Далее →</button>
+  </div>
+</div>
+
+<!-- VOCAB -->
+<div class="panel" id="vocab">
+  <div class="box-container">
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Поиск слова или пиньиня...">
+    <div style="display:flex; gap:6px; margin-bottom:12px; position:relative; z-index:2;">
+      <button class="tab-btn sort-btn active" data-sort="default" style="font-size:0.8rem; padding:6px 12px;">По порядку</button>
+      <button class="tab-btn sort-btn" data-sort="pinyin" style="font-size:0.8rem; padding:6px 12px;">Пиньинь</button>
+      <button class="tab-btn sort-btn" data-sort="translation" style="font-size:0.8rem; padding:6px 12px;">Перевод</button>
+    </div>
+    <div id="vocabList"></div>
+  </div>
+</div>
+
+<!-- MAIN QUIZ -->
+<div class="panel" id="quiz">
+  <div class="box-container" style="text-align:center;">
+    <div id="quizContainer"></div>
+  </div>
+</div>
+
+<!-- GRAMMAR -->
+<div class="panel" id="grammar">
+  <div class="box-container" id="grammarList"></div>
+</div>
+
+<!-- DIALOGUES -->
+<div class="panel" id="dialogues">
+  <div class="box-container" id="dialoguesList"></div>
+</div>
+
+<!-- LESSONS -->
+<div class="panel" id="lessons">
+  <div class="box-container">
+    <div id="lessonLogin" style="text-align:center; position:relative; z-index:2;">
+      <h3 style="color:var(--red-bright); margin-bottom:15px;">🔐 Закрытый раздел уроков</h3>
+      <input type="password" id="lessonPassword" placeholder="Введите пароль" class="search-input" style="text-align:center;">
+      <button id="lessonLoginBtn" class="srs-action-btn btn-know" style="width:100%;">Войти</button>
+      <div id="lessonError" style="color:var(--red-bright); margin-top:10px; display:none;">❌ Неверный пароль</div>
+    </div>
+
+    <div id="lessonContent" style="display:none; position:relative; z-index:2;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="color:var(--red-imperial);">📚 Мои Уроки</h3>
+        <button id="lessonLogoutBtn" class="tab-btn" style="padding:4px 10px; font-size:0.8rem;">🚪 Выйти</button>
+      </div>
+      <div id="lessonListView"></div>
+
+      <!-- LESSON QUIZ PLAYER (Isloated) -->
+      <div id="lessonQuizView" style="display:none; text-align:center; padding-top:10px; border-top:1px solid var(--border-gold);">
+        <button onclick="closeLessonQuiz()" class="tab-btn" style="margin-bottom:15px;">← К списку уроков</button>
+        <h3 id="lessonQuizTitle" style="color:var(--red-imperial); margin-bottom:10px;">Тест по уроку</h3>
+        <div id="lessonQuizContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal" id="strokeModal">
+  <div class="modal-body">
+    <h3 style="color:var(--red-imperial); z-index:2; position:relative;" id="strokeHanziTitle">Анимация черт</h3>
+    <div id="hanzi-writer-target"></div>
+    <button class="tab-btn" onclick="closeStrokeModal()" style="width:100%; z-index:2; position:relative;">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-body" style="text-align:left; z-index:2; position:relative;">
+    <h3 style="color:var(--red-imperial); text-align:center; margin-bottom:15px;">⚙️ Настройки</h3>
+    
+    <label style="display:block; margin-bottom:15px; font-weight:700;">
+      Оформление (Дизайн):
+      <select id="themeSelect" class="search-input" style="margin-top:8px; padding:10px; cursor:pointer;">
+        <option value="light">🏮 Имперский Гуофэн (Светлый)</option>
+        <option value="dark">🌙 Имперский Гуофэн (Тёмный)</option>
+        <option value="classic">🤍 Классический (Минимализм V1)</option>
+      </select>
+    </label>
+
+    <label style="display:block; margin-bottom:15px; font-weight:700;">
+      Скорость диктора: <span id="speedVal" style="color:var(--red-bright)">0.85</span>x
+      <input type="range" id="speechRate" min="0.5" max="1.2" step="0.05" value="0.85" style="width:100%; margin-top:8px;">
+    </label>
+    <button id="resetSrsBtn" class="srs-action-btn btn-again" style="width:100%; margin-bottom:10px;">🗑️ Сбросить прогресс SRS</button>
+    <button class="tab-btn" onclick="closeSettingsModal()" style="width:100%;">Закрыть</button>
+  </div>
+</div>
+
+<footer>加油！Учите китайский каждый день 💪</footer>
+
+<script>
+// ============ THEME SWITCHER ============
+const themeToggleBtn = document.getElementById('themeToggle');
+const themeSelect = document.getElementById('themeSelect');
+
+function applyTheme(themeName) {
+  if (themeName === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    themeToggleBtn.textContent = '☀️';
+  } else if (themeName === 'classic') {
+    document.documentElement.setAttribute('data-theme', 'classic');
+    themeToggleBtn.textContent = '✨';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    themeToggleBtn.textContent = '🌙';
+  }
+  localStorage.setItem('hsk_theme', themeName);
+  if (themeSelect) themeSelect.value = themeName;
+}
+
+const savedTheme = localStorage.getItem('hsk_theme') || 'light';
+applyTheme(savedTheme);
+
+themeToggleBtn.addEventListener('click', () => {
+  const current = localStorage.getItem('hsk_theme') || 'light';
+  if (current === 'light') applyTheme('dark');
+  else if (current === 'dark') applyTheme('classic');
+  else applyTheme('light');
+});
+
+if (themeSelect) {
+  themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+}
+
+// ============ DATA ============
+const defaultVocab = [
+{hz:"你好", py:"nǐ hǎo", ru:"привет", status: "new", nextReview: 0, example:{hanzi:"你好！", pinyin:"Nǐ hǎo!", ru:"Привет!"}},
+  {hz:"您", py:"nín", ru:"Вы (уважительно)", status: "new", nextReview: 0, example:{hanzi:"您好！", pinyin:"Nín hǎo!", ru:"Здравствуйте!"}},
+  {hz:"你们", py:"nǐmen", ru:"вы (множественное число)", status: "new", nextReview: 0, example:{hanzi:"你们好！", pinyin:"Nǐmen hǎo!", ru:"Привет всем!"}},
+  {hz:"对不起", py:"duìbuqǐ", ru:"извините", status: "new", nextReview: 0, example:{hanzi:"对不起，我迟到了。", pinyin:"Duìbuqǐ, wǒ chídào le.", ru:"Извините, я опоздал."}},
+  {hz:"不对", py:"bù duì", ru:"неправильно, неверно", status: "new", nextReview: 0, example:{hanzi:"这个答案不对。", pinyin:"Zhège dá'àn bù duì.", ru:"Этот ответ неверный."}},
+  {hz:"没关系", py:"méi guānxi", ru:"ничего страшного", status: "new", nextReview: 0, example:{hanzi:"没关系，没事。", pinyin:"Méi guānxi, méishì.", ru:"Ничего страшного, всё в порядке."}},
+  {hz:"没什么", py:"méi shénme", ru:"ничего, пустяки", status: "new", nextReview: 0, example:{hanzi:"没什么，不用担心。", pinyin:"Méi shénme, bùyòng dānxīn.", ru:"Ничего, не волнуйся."}},
+  {hz:"谢谢", py:"xièxie", ru:"спасибо", status: "new", nextReview: 0, example:{hanzi:"谢谢你帮我。", pinyin:"Xièxie nǐ bāng wǒ.", ru:"Спасибо, что помог мне."}},
+  {hz:"不客气", py:"bú kèqi", ru:"не за что, пожалуйста", status: "new", nextReview: 0, example:{hanzi:"不客气！", pinyin:"Bú kèqi!", ru:"Пожалуйста!"}},
+  {hz:"再见", py:"zàijiàn", ru:"до свидания", status: "new", nextReview: 0, example:{hanzi:"再见，明天见。", pinyin:"Zàijiàn, míngtiān jiàn.", ru:"До свидания, увидимся завтра."}},
+  {hz:"我", py:"wǒ", ru:"я", status: "new", nextReview: 0, example:{hanzi:"我是学生。", pinyin:"Wǒ shì xuésheng.", ru:"Я студент."}},
+  {hz:"你", py:"nǐ", ru:"ты", status: "new", nextReview: 0, example:{hanzi:"你是哪国人？", pinyin:"Nǐ shì nǎ guó rén?", ru:"Из какой ты страны?"}},
+  {hz:"他", py:"tā", ru:"он", status: "new", nextReview: 0, example:{hanzi:"他是我的老师。", pinyin:"Tā shì wǒ de lǎoshī.", ru:"Он мой учитель."}},
+  {hz:"她", py:"tā", ru:"она", status: "new", nextReview: 0, example:{hanzi:"她很漂亮。", pinyin:"Tā hěn piàoliang.", ru:"Она очень красивая."}},
+  {hz:"们", py:"men", ru:"суффикс мн. числа", status: "new", nextReview: 0, example:{hanzi:"同学们好！", pinyin:"Tóngxuémen hǎo!", ru:"Здравствуйте, одноклассники!"}},
+  {hz:"的", py:"de", ru:"притяжательная частица", status: "new", nextReview: 0, example:{hanzi:"这是我的书。", pinyin:"Zhè shì wǒ de shū.", ru:"Это моя книга."}},
+  {hz:"不", py:"bù", ru:"не, нет", status: "new", nextReview: 0, example:{hanzi:"我不去。", pinyin:"Wǒ bù qù.", ru:"Я не пойду."}},
+  {hz:"没", py:"méi", ru:"нет, не (с 有)", status: "new", nextReview: 0, example:{hanzi:"我没有时间。", pinyin:"Wǒ méiyǒu shíjiān.", ru:"У меня нет времени."}},
+  {hz:"吗", py:"ma", ru:"вопросительная частица", status: "new", nextReview: 0, example:{hanzi:"你好吗？", pinyin:"Nǐ hǎo ma?", ru:"Как дела?"}},
+  {hz:"呢", py:"ne", ru:"вопросительная частица (а...?)", status: "new", nextReview: 0, example:{hanzi:"你呢？", pinyin:"Nǐ ne?", ru:"А ты?"}},
+  {hz:"是", py:"shì", ru:"быть, являться", status: "new", nextReview: 0, example:{hanzi:"我是学生。", pinyin:"Wǒ shì xuésheng.", ru:"Я студент."}},
+  {hz:"叫", py:"jiào", ru:"звать, называться", status: "new", nextReview: 0, example:{hanzi:"我叫小明。", pinyin:"Wǒ jiào Xiǎomíng.", ru:"Меня зовут Сяомин."}},
+  {hz:"名字", py:"míngzi", ru:"имя", status: "new", nextReview: 0, example:{hanzi:"你叫什么名字？", pinyin:"Nǐ jiào shénme míngzi?", ru:"Как тебя зовут?"}},
+  {hz:"人", py:"rén", ru:"человек", status: "new", nextReview: 0, example:{hanzi:"他是中国人。", pinyin:"Tā shì Zhōngguórén.", ru:"Он китаец."}},
+  {hz:"老", py:"lǎo", ru:"старый, пожилой", status: "new", nextReview: 0, example:{hanzi:"老人。", pinyin:"Lǎorén.", ru:"Пожилой человек."}},
+  {hz:"老人", py:"lǎorén", ru:"пожилой человек", status: "new", nextReview: 0, example:{hanzi:"要尊重老人。", pinyin:"Yào zūnzhòng lǎorén.", ru:"Нужно уважать старших."}},
+  {hz:"老师", py:"lǎoshī", ru:"учитель", status: "new", nextReview: 0, example:{hanzi:"老师好！", pinyin:"Lǎoshī hǎo!", ru:"Здравствуйте, учитель!"}},
+  {hz:"教师", py:"jiàoshī", ru:"преподаватель", status: "new", nextReview: 0, example:{hanzi:"她是一位教师。", pinyin:"Tā shì yī wèi jiàoshī.", ru:"Она преподаватель."}},
+  {hz:"学生", py:"xuésheng", ru:"ученик, студент", status: "new", nextReview: 0, example:{hanzi:"我们都是学生。", pinyin:"Wǒmen dōu shì xuésheng.", ru:"Мы все студенты."}},
+  {hz:"认识", py:"rènshi", ru:"знать, быть знакомым", status: "new", nextReview: 0, example:{hanzi:"很高兴认识你。", pinyin:"Hěn gāoxìng rènshi nǐ.", ru:"Рад познакомиться."}},
+  {hz:"家", py:"jiā", ru:"дом, семья", status: "new", nextReview: 0, example:{hanzi:"我家有四个人。", pinyin:"Wǒ jiā yǒu sì gè rén.", ru:"В моей семье 4 человека."}},
+  {hz:"家人", py:"jiārén", ru:"члены семьи", status: "new", nextReview: 0, example:{hanzi:"我和家人在一起。", pinyin:"Wǒ hé jiārén zài yīqǐ.", ru:"Я вместе со своей семьёй."}},
+  {hz:"爸爸", py:"bàba", ru:"папа", status: "new", nextReview: 0, example:{hanzi:"爸爸在工作。", pinyin:"Bàba zài gōngzuò.", ru:"Папа работает."}},
+  {hz:"妈妈", py:"māma", ru:"мама", status: "new", nextReview: 0, example:{hanzi:"妈妈做饭。", pinyin:"Māma zuò fàn.", ru:"Мама готовит."}},
+  {hz:"哥", py:"gē", ru:"старший брат (сокращенно)", status: "new", nextReview: 0, example:{hanzi:"我哥不在家。", pinyin:"Wǒ gē bù zài jiā.", ru:"Моего старшего брата нет дома."}},
+  {hz:"哥哥", py:"gēge", ru:"старший брат", status: "new", nextReview: 0, example:{hanzi:"我哥哥比我大三岁。", pinyin:"Wǒ gēge bǐ wǒ dà sān suì.", ru:"Мой старший брат старше меня на 3 года."}},
+  {hz:"弟弟", py:"dìdi", ru:"младший брат", status: "new", nextReview: 0, example:{hanzi:"我有一个弟弟。", pinyin:"Wǒ yǒu yī gè dìdi.", ru:"У меня есть младший брат."}},
+  {hz:"姊妹", py:"jiěmèi", ru:"сёстры", status: "new", nextReview: 0, example:{hanzi:"她们是姊妹。", pinyin:"Tāmen shì jiěmèi.", ru:"Они сёстры."}},
+  {hz:"姐姐", py:"jiějie", ru:"старшая сестра", status: "new", nextReview: 0, example:{hanzi:"这是我的姐姐。", pinyin:"Zhè shì wǒ de jiějie.", ru:"Это моя старшая сестра."}},
+  {hz:"妹妹", py:"mèimei", ru:"младшая сестра", status: "new", nextReview: 0, example:{hanzi:"她是我妹妹。", pinyin:"Tā shì wǒ mèimei.", ru:"Она моя младшая сестра."}},
+  {hz:"儿子", py:"érzi", ru:"сын", status: "new", nextReview: 0, example:{hanzi:"我有一个儿子。", pinyin:"Wǒ yǒu yī gè érzi.", ru:"У меня есть сын."}},
+  {hz:"女儿", py:"nǚ'ér", ru:"дочь", status: "new", nextReview: 0, example:{hanzi:"她的女儿很可爱。", pinyin:"Tā de nǚ'ér hěn kě'ài.", ru:"Её дочь очень милая."}},
+  {hz:"孩子", py:"háizi", ru:"ребёнок, дети", status: "new", nextReview: 0, example:{hanzi:"孩子们在玩。", pinyin:"Háizimen zài wán.", ru:"Дети играют."}},
+  {hz:"奶奶", py:"nǎinai", ru:"бабушка (по отцу)", status: "new", nextReview: 0, example:{hanzi:"奶奶对我很好。", pinyin:"Nǎinai duì wǒ hěn hǎo.", ru:"Бабушка ко мне очень добра."}},
+  {hz:"有", py:"yǒu", ru:"иметь, есть", status: "new", nextReview: 0, example:{hanzi:"我有一个手机。", pinyin:"Wǒ yǒu yī gè shǒujī.", ru:"У меня есть телефон."}},
+  {hz:"没有", py:"méiyǒu", ru:"не иметь, нет", status: "new", nextReview: 0, example:{hanzi:"我没有钱。", pinyin:"Wǒ méiyǒu qián.", ru:"У меня нет денег."}},
+  {hz:"岁", py:"suì", ru:"лет (о возрасте)", status: "new", nextReview: 0, example:{hanzi:"我今年二十岁。", pinyin:"Wǒ jīnnián èrshí suì.", ru:"Мне в этом году 20 лет."}},
+  {hz:"多", py:"duō", ru:"много, насколько", status: "new", nextReview: 0, example:{hanzi:"你多大？", pinyin:"Nǐ duō dà?", ru:"Сколько тебе лет?"}},
+  {hz:"大", py:"dà", ru:"большой, взрослый", status: "new", nextReview: 0, example:{hanzi:"这个苹果很大。", pinyin:"Zhège píngguǒ hěn dà.", ru:"Это яблоко очень большое."}},
+  {hz:"不大", py:"bù dà", ru:"небольшой, не очень большой", status: "new", nextReview: 0, example:{hanzi:"这个房间不大。", pinyin:"Zhège fángjiān bù dà.", ru:"Эта комната не очень большая."}},
+  {hz:"男", py:"nán", ru:"мужской", status: "new", nextReview: 0, example:{hanzi:"他是男孩。", pinyin:"Tā shì nánhái.", ru:"Он мальчик."}},
+  {hz:"男孩儿", py:"nánháir", ru:"мальчик", status: "new", nextReview: 0, example:{hanzi:"那个男孩儿在跑步。", pinyin:"Nàgè nánháir zài pǎobù.", ru:"Тот мальчик бегает."}},
+  {hz:"男生", py:"nánshēng", ru:"ученик, студент-парень", status: "new", nextReview: 0, example:{hanzi:"我们班有五个男生。", pinyin:"Wǒmen bān yǒu wǔ gè nánshēng.", ru:"В нашем классе 5 парней."}},
+  {hz:"男朋友", py:"nánpéngyou", ru:"парень, бойфренд", status: "new", nextReview: 0, example:{hanzi:"这是她的男朋友。", pinyin:"Zhè shì tā de nánpéngyou.", ru:"Это её парень."}},
+  {hz:"女", py:"nǚ", ru:"женский", status: "new", nextReview: 0, example:{hanzi:"她是女学生。", pinyin:"Tā shì nǚ xuésheng.", ru:"Она студентка."}},
+  {hz:"女孩儿", py:"nǚháir", ru:"девочка", status: "new", nextReview: 0, example:{hanzi:"那个女孩儿很漂亮。", pinyin:"Nàgè nǚháir hěn piàoliang.", ru:"Та девочка красивая."}},
+  {hz:"女生", py:"nǚshēng", ru:"ученица, студентка", status: "new", nextReview: 0, example:{hanzi:"班里有很多女生。", pinyin:"Bān lǐ yǒu hěn duō nǚshēng.", ru:"В классе много девушек."}},
+  {hz:"女朋友", py:"nǚpéngyou", ru:"девушка, герлфренд", status: "new", nextReview: 0, example:{hanzi:"他有女朋友了。", pinyin:"Tā yǒu nǚpéngyou le.", ru:"У него есть девушка."}},
+  {hz:"朋", py:"péng", ru:"друг (в 朋友)", status: "new", nextReview: 0, example:{hanzi:"朋友。", pinyin:"Péngyou.", ru:"Друг."}},
+  {hz:"朋友", py:"péngyou", ru:"друг", status: "new", nextReview: 0, example:{hanzi:"他是我的好朋友。", pinyin:"Tā shì wǒ de hǎo péngyou.", ru:"Он мой хороший друг."}},
+  {hz:"零", py:"líng", ru:"ноль", status: "new", nextReview: 0, example:{hanzi:"二零二六年。", pinyin:"Èr líng èr liù nián.", ru:"2026 год."}},
+  {hz:"一", py:"yī", ru:"один", status: "new", nextReview: 0, example:{hanzi:"我有一本书。", pinyin:"Wǒ yǒu yī běn shū.", ru:"У меня есть одна книга."}},
+  {hz:"二", py:"èr", ru:"два", status: "new", nextReview: 0, example:{hanzi:"星期二。", pinyin:"Xīngqī'èr.", ru:"Вторник."}},
+  {hz:"两", py:"liǎng", ru:"два (для предметов)", status: "new", nextReview: 0, example:{hanzi:"我有两个人 (两张票)。", pinyin:"Wǒ yǒu liǎng zhāng piào.", ru:"У меня есть два билета."}},
+  {hz:"三", py:"sān", ru:"три", status: "new", nextReview: 0, example:{hanzi:"三个苹果。", pinyin:"Sān gè píngguǒ.", ru:"Три яблока."}},
+  {hz:"四", py:"sì", ru:"четыре", status: "new", nextReview: 0, example:{hanzi:"四个房间。", pinyin:"Sì gè fángjiān.", ru:"Четыре комнаты."}},
+  {hz:"五", py:"wǔ", ru:"пять", status: "new", nextReview: 0, example:{hanzi:"五个人。", pinyin:"Wǔ gè rén.", ru:"Пять человек."}},
+  {hz:"六", py:"liù", ru:"шесть", status: "new", nextReview: 0, example:{hanzi:"六点钟。", pinyin:"Liù diǎn zhōng.", ru:"Шесть часов."}},
+  {hz:"七", py:"qī", ru:"семь", status: "new", nextReview: 0, example:{hanzi:"七个苹果。", pinyin:"Qī gè píngguǒ.", ru:"Семь яблок."}},
+  {hz:"八", py:"bā", ru:"восемь", status: "new", nextReview: 0, example:{hanzi:"我们八点上课。", pinyin:"Wǒmen bā diǎn shàngkè.", ru:"У нас занятия в 8 часов."}},
+  {hz:"九", py:"jiǔ", ru:"девять", status: "new", nextReview: 0, example:{hanzi:"我现在九岁。", pinyin:"Wǒ xiànzài jiǔ suì.", ru:"Мне сейчас 9 лет."}},
+  {hz:"十", py:"shí", ru:"десять", status: "new", nextReview: 0, example:{hanzi:"十个人。", pinyin:"Shí gè rén.", ru:"Десять человек."}},
+  {hz:"百", py:"bǎi", ru:"сто, сотня", status: "new", nextReview: 0, example:{hanzi:"这里有一百个人。", pinyin:"Zhèlǐ yǒu yībǎi gè rén.", ru:"Здесь сто человек."}},
+  {hz:"第一", py:"dì-yī", ru:"первый", status: "new", nextReview: 0, example:{hanzi:"这是我第一次来。", pinyin:"Zhè shì wǒ dì-yī cì lái.", ru:"Это мой первый визит сюда."}},
+  {hz:"个", py:"gè", ru:"универсальное счётное слово", status: "new", nextReview: 0, example:{hanzi:"我有一个苹果。", pinyin:"Wǒ yǒu yī gè píngguǒ.", ru:"У меня есть одно яблоко."}},
+  {hz:"口", py:"kǒu", ru:"счётное слово для семьи", status: "new", nextReview: 0, example:{hanzi:"我家有五口人。", pinyin:"Wǒ jiā yǒu wǔ kǒu rén.", ru:"В моей семье 5 человек."}},
+  {hz:"本", py:"běn", ru:"счётное слово для книг", status: "new", nextReview: 0, example:{hanzi:"我买了一本书。", pinyin:"Wǒ mǎi le yī běn shū.", ru:"Я купил одну книгу."}},
+  {hz:"杯", py:"bēi", ru:"чашка, стакан (счётное слово)", status: "new", nextReview: 0, example:{hanzi:"请给我一杯水。", pinyin:"Qǐng gěi wǒ yī bēi shuǐ.", ru:"Дайте мне чашку воды."}},
+  {hz:"间", py:"jiān", ru:"счётное слово для комнат", status: "new", nextReview: 0, example:{hanzi:"一间房子。", pinyin:"Yī jiān fángzi.", ru:"Одна комната."}},
+  {hz:"节", py:"jié", ru:"счётное слово для уроков", status: "new", nextReview: 0, example:{hanzi:"今天有两节课。", pinyin:"Jīntiān yǒu liǎng jié kè.", ru:"Сегодня два урока."}},
+  {hz:"半", py:"bàn", ru:"половина", status: "new", nextReview: 0, example:{hanzi:"现在八点半。", pinyin:"Xiànzài bā diǎn bàn.", ru:"Сейчас 8:30."}},
+  {hz:"半天", py:"bàntiān", ru:"полдня, долгое время", status: "new", nextReview: 0, example:{hanzi:"我等了你半天。", pinyin:"Wǒ děng le nǐ bàntiān.", ru:"Я ждал тебя полдня."}},
+  {hz:"几", py:"jǐ", ru:"сколько (до 10)", status: "new", nextReview: 0, example:{hanzi:"你有几个苹果？", pinyin:"Nǐ yǒu jǐ gè píngguǒ?", ru:"Сколько у тебя яблок?"}},
+  {hz:"多少", py:"duōshao", ru:"сколько", status: "new", nextReview: 0, example:{hanzi:"这个多少钱？", pinyin:"Zhège duōshao qián?", ru:"Сколько это стоит?"}},
+  {hz:"多", py:"duō", ru:"много", status: "new", nextReview: 0, example:{hanzi:"这里人很多。", pinyin:"Zhèlǐ rén hěn duō.", ru:"Здесь много людей."}},
+  {hz:"少", py:"shǎo", ru:"мало", status: "new", nextReview: 0, example:{hanzi:"人很少。", pinyin:"Rén hěn shǎo.", ru:"Мало людей."}},
+  {hz:"不少", py:"bùshǎo", ru:"немало, много", status: "new", nextReview: 0, example:{hanzi:"他买了不少东西。", pinyin:"Tā mǎi le bùshǎo dōngxi.", ru:"Он купил немало вещей."}},
+  {hz:"些", py:"xiē", ru:"несколько, немного", status: "new", nextReview: 0, example:{hanzi:"这些书是我的。", pinyin:"Zhèxiē shū shì wǒ de.", ru:"Эти книги мои."}},
+  {hz:"次", py:"cì", ru:"раз (счётное слово)", status: "new", nextReview: 0, example:{hanzi:"我去过一次北京。", pinyin:"Wǒ qùguo yī cì Běijīng.", ru:"Я был в Пекине один раз."}},
+  {hz:"常", py:"cháng", ru:"часто", status: "new", nextReview: 0, example:{hanzi:"我常去图书馆。", pinyin:"Wǒ cháng qù túshūguǎn.", ru:"Я часто хожу в библиотеку."}},
+  {hz:"这", py:"zhè", ru:"это, этот", status: "new", nextReview: 0, example:{hanzi:"这是我的电脑。", pinyin:"Zhè shì wǒ de diànnǎo.", ru:"Это мой компьютер."}},
+  {hz:"这儿", py:"zhè'er", ru:"здесь, сюда", status: "new", nextReview: 0, example:{hanzi:"请坐这儿。", pinyin:"Qǐng zuò zhè'er.", ru:"Садитесь сюда."}},
+  {hz:"那", py:"nà", ru:"тот, то", status: "new", nextReview: 0, example:{hanzi:"那是我的电脑。", pinyin:"Nà shì wǒ de diànnǎo.", ru:"То мой компьютер."}},
+  {hz:"那里", py:"nàlǐ", ru:"там", status: "new", nextReview: 0, example:{hanzi:"他在那里。", pinyin:"Tā zài nàlǐ.", ru:"Он там."}},
+  {hz:"那儿", py:"nàr", ru:"там (пекинский вариант)", status: "new", nextReview: 0, example:{hanzi:"去那儿吧。", pinyin:"Qù nàr ba.", ru:"Иди туда."}},
+  {hz:"哪", py:"nǎ", ru:"какой, который", status: "new", nextReview: 0, example:{hanzi:"哪个人是你的老师？", pinyin:"Nǎ gè rén shì nǐ de lǎoshī?", ru:"Кто из них твой учитель?"}},
+  {hz:"哪里", py:"nǎlǐ", ru:"где, куда", status: "new", nextReview: 0, example:{hanzi:"你去哪里？", pinyin:"Nǐ qù nǎlǐ?", ru:"Куда ты идешь?"}},
+  {hz:"哪儿", py:"nǎr", ru:"где, куда (пекинский вариант)", status: "new", nextReview: 0, example:{hanzi:"你家在哪儿？", pinyin:"Nǐ jiā zài nǎr?", ru:"Где твой дом?"}},
+  {hz:"别", py:"bié", ru:"не надо, не (запрет)", status: "new", nextReview: 0, example:{hanzi:"别说话。", pinyin:"Bié shuōhuà.", ru:"Не разговаривай."}},
+  {hz:"别的", py:"biéde", ru:"другой, иной", status: "new", nextReview: 0, example:{hanzi:"你想买别的吗？", pinyin:"Nǐ xiǎng mǎi biéde ma?", ru:"Хочешь купить что-то другое?"}},
+  {hz:"谁", py:"shéi", ru:"кто", status: "new", nextReview: 0, example:{hanzi:"他是谁？", pinyin:"Tā shì shéi?", ru:"Кто он?"}},
+  {hz:"什么", py:"shénme", ru:"что, какой", status: "new", nextReview: 0, example:{hanzi:"这是什么？", pinyin:"Zhè shì shénme?", ru:"Что это?"}},
+  {hz:"么", py:"me", ru:"суффикс (в 什么/怎么)", status: "new", nextReview: 0, example:{hanzi:"什么？", pinyin:"Shénme?", ru:"Что?"}},
+  {hz:"怎么", py:"zěnme", ru:"как, каким образом", status: "new", nextReview: 0, example:{hanzi:"这个字怎么写？", pinyin:"Zhège zì zěnme xiě?", ru:"Как пишется этот иероглиф?"}},
+  {hz:"怎么样", py:"zěnmeyàng", ru:"как, каков", status: "new", nextReview: 0, example:{hanzi:"今天天气怎么样？", pinyin:"Jīntiān tiānqì zěnmeyàng?", ru:"Какая сегодня погода?"}},
+  {hz:"还是", py:"háishi", ru:"или (в вопросе)", status: "new", nextReview: 0, example:{hanzi:"你喝茶还是咖啡？", pinyin:"Nǐ hē chá háishi kāfēi?", ru:"Ты пьёшь чай или кофе?"}},
+  {hz:"请问", py:"qǐngwèn", ru:"скажите, пожалуйста (вопрос)", status: "new", nextReview: 0, example:{hanzi:"请问，洗手间在哪里？", pinyin:"Qǐngwèn, xǐshǒujiān zài nǎlǐ?", ru:"Подскажите, пожалуйста, где туалет?"}},
+  {hz:"问", py:"wèn", ru:"спрашивать", status: "new", nextReview: 0, example:{hanzi:"我问你一个问题。", pinyin:"Wǒ wèn nǐ yī gè wèntí.", ru:"Я спрошу у тебя кое-что."}},
+  {hz:"回答", py:"huídá", ru:"отвечать", status: "new", nextReview: 0, example:{hanzi:"请回答问题。", pinyin:"Qǐng huídá wèntí.", ru:"Ответь на вопрос."}},
+  {hz:"听", py:"tīng", ru:"слушать", status: "new", nextReview: 0, example:{hanzi:"听音乐。", pinyin:"Tīng yīnyuè.", ru:"Слушать музыку."}},
+  {hz:"年", py:"nián", ru:"год", status: "new", nextReview: 0, example:{hanzi:"在一年内。", pinyin:"Zài yī nián nèi.", ru:"В течение года."}},
+  {hz:"今年", py:"jīnnián", ru:"этот год", status: "new", nextReview: 0, example:{hanzi:"今年是2026年。", pinyin:"Jīnnián shì 2026 nián.", ru:"Сейчас 2026 год."}},
+  {hz:"明年", py:"míngnián", ru:"следующий год", status: "new", nextReview: 0, example:{hanzi:"我明年去中国。", pinyin:"Wǒ míngnián qù Zhōngguó.", ru:"В следующем году я поеду в Китай."}},
+  {hz:"去年", py:"qùnián", ru:"прошлый год", status: "new", nextReview: 0, example:{hanzi:"我去年去了中国。", pinyin:"Wǒ qùnián qù le Zhōngguó.", ru:"В прошлом году я ездил в Китай."}},
+  {hz:"半年", py:"bànnián", ru:"полгода", status: "new", nextReview: 0, example:{hanzi:"他学了半年中文。", pinyin:"Tā xué le bànnián Zhōngwén.", ru:"Он учил китайский полгода."}},
+  {hz:"月", py:"yuè", ru:"месяц", status: "new", nextReview: 0, example:{hanzi:"九月一号上学。", pinyin:"Jiǔ yuè yī hào shàngxué.", ru:"Учёба начинается 1 сентября."}},
+  {hz:"日", py:"rì", ru:"день, число", status: "new", nextReview: 0, example:{hanzi:"五月一日。", pinyin:"Wǔ yuè yī rì.", ru:"1 мая."}},
+  {hz:"日期", py:"rìqī", ru:"дата", status: "new", nextReview: 0, example:{hanzi:"今天的日期是什么？", pinyin:"Jīntiān de rìqī shì shénme?", ru:"Какая сегодня дата?"}},
+  {hz:"号", py:"hào", ru:"число (дата), номер", status: "new", nextReview: 0, example:{hanzi:"今天是五号。", pinyin:"Jīntiān shì wǔ hào.", ru:"Сегодня 5-е число."}},
+  {hz:"星期", py:"xīngqī", ru:"неделя", status: "new", nextReview: 0, example:{hanzi:"今天星期几？", pinyin:"Jīntiān xīngqī jǐ?", ru:"Какой сегодня день недели?"}},
+  {hz:"今天", py:"jīntiān", ru:"сегодня", status: "new", nextReview: 0, example:{hanzi:"今天天气很好。", pinyin:"Jīntiān tiānqì hěn hǎo.", ru:"Сегодня хорошая погода."}},
+  {hz:"明天", py:"míngtiān", ru:"завтра", status: "new", nextReview: 0, example:{hanzi:"明天见！", pinyin:"Míngtiān jiàn!", ru:"До завтра!"}},
+  {hz:"后天", py:"hòutiān", ru:"послезавтра", status: "new", nextReview: 0, example:{hanzi:"我们后天见。", pinyin:"Wǒmen hòutiān jiàn.", ru:"Увидимся послезавтра."}},
+  {hz:"前天", py:"qiántiān", ru:"позавчера", status: "new", nextReview: 0, example:{hanzi:"我前天到了。", pinyin:"Wǒ qiántiān dào le.", ru:"Я приехал позавчера."}},
+  {hz:"白天", py:"báitiān", ru:"день, дневное время", status: "new", nextReview: 0, example:{hanzi:"白天他不在家。", pinyin:"Báitiān tā bù zài jiā.", ru:"Днём его нет дома."}},
+  {hz:"上午", py:"shàngwǔ", ru:"утро, первая половина дня", status: "new", nextReview: 0, example:{hanzi:"上午我有课。", pinyin:"Shàngwǔ wǒ yǒu kè.", ru:"Утром у меня урок."}},
+  {hz:"中午", py:"zhōngwǔ", ru:"полдень", status: "new", nextReview: 0, example:{hanzi:"中午我们吃午饭。", pinyin:"Zhōngwǔ wǒmen chī wǔfàn.", ru:"В полдень мы обедаем."}},
+  {hz:"下午", py:"xiàwǔ", ru:"вторая половина дня", status: "new", nextReview: 0, example:{hanzi:"下午我去商店。", pinyin:"Xiàwǔ wǒ qù shāngdiàn.", ru:"Днём я пойду в магазин."}},
+  {hz:"时间", py:"shíjiān", ru:"время", status: "new", nextReview: 0, example:{hanzi:"我有时间。", pinyin:"Wǒ yǒu shíjiān.", ru:"У меня есть время."}},
+  {hz:"时候", py:"shíhou", ru:"время, момент", status: "new", nextReview: 0, example:{hanzi:"你什么时候来？", pinyin:"Nǐ shénme shíhou lái?", ru:"Когда ты приедешь?"}},
+  {hz:"现在", py:"xiànzài", ru:"сейчас", status: "new", nextReview: 0, example:{hanzi:"现在五点。", pinyin:"Xiànzài wǔ diǎn.", ru:"Сейчас 5 часов."}},
+  {hz:"点", py:"diǎn", ru:"час (время), точка", status: "new", nextReview: 0, example:{hanzi:"现在五点。", pinyin:"Xiànzài wǔ diǎn.", ru:"Сейчас 5 часов."}},
+  {hz:"分钟", py:"fēnzhōng", ru:"минута (длительность)", status: "new", nextReview: 0, example:{hanzi:"请等我五分钟。", pinyin:"Qǐng děng wǒ wǔ fēnzhōng.", ru:"Подожди меня 5 минут."}},
+  {hz:"分", py:"fēn", ru:"минута", status: "new", nextReview: 0, example:{hanzi:"九点十分。", pinyin:"Jiǔ diǎn shí fēn.", ru:"9:10."}},
+  {hz:"差", py:"chà", ru:"без (о времени), плохой", status: "new", nextReview: 0, example:{hanzi:"差五分五点。", pinyin:"Chà wǔ fēn wǔ diǎn.", ru:"Без пяти пять."}},
+  {hz:"前", py:"qián", ru:"впереди, до", status: "new", nextReview: 0, example:{hanzi:"三天前。", pinyin:"Sān tiān qián.", ru:"Три дня назад."}},
+  {hz:"后", py:"hòu", ru:"после, позади", status: "new", nextReview: 0, example:{hanzi:"三天后。", pinyin:"Sān tiān hòu.", ru:"Через 3 дня."}},
+  {hz:"常", py:"cháng", ru:"часто", status: "new", nextReview: 0, example:{hanzi:"我常去图书馆。", pinyin:"Wǒ cháng qù túshūguǎn.", ru:"Я часто хожу в библиотеку."}},
+  {hz:"常常", py:"chángcháng", ru:"часто, обычно", status: "new", nextReview: 0, example:{hanzi:"他常常打篮球。", pinyin:"Tā chángcháng dǎ lánqiú.", ru:"Он часто играет в баскетбол."}},
+  {hz:"吉利", py:"jílì", ru:"счастливый, благоприятный", status: "new", nextReview: 0, example:{hanzi:"祝你大吉大利。", pinyin:"Zhù nǐ dàjí dàlì.", ru:"Желаю удачи и счастья."}},
+  {hz:"学", py:"xué", ru:"учить, учиться", status: "new", nextReview: 0, example:{hanzi:"我学汉语。", pinyin:"Wǒ xué Hànyǔ.", ru:"Я учу китайский."}},
+  {hz:"学习", py:"xuéxí", ru:"учиться, изучать", status: "new", nextReview: 0, example:{hanzi:"我在学习汉语。", pinyin:"Wǒ zài xuéxí Hànyǔ.", ru:"Я учу китайский."}},
+  {hz:"学校", py:"xuéxiào", ru:"школа", status: "new", nextReview: 0, example:{hanzi:"学校很大。", pinyin:"Xuéxiào hěn dà.", ru:"Школа большая."}},
+  {hz:"大学", py:"dàxué", ru:"университет", status: "new", nextReview: 0, example:{hanzi:"他在大学学习。", pinyin:"Tā zài dàxué xuéxí.", ru:"Он учится в университете."}},
+  {hz:"大学生", py:"dàxuésheng", ru:"студент университета", status: "new", nextReview: 0, example:{hanzi:"我是大学生。", pinyin:"Wǒ shì dàxuésheng.", ru:"Я студент университета."}},
+  {hz:"上学", py:"shàngxué", ru:"учиться в школе", status: "new", nextReview: 0, example:{hanzi:"孩子去上学了。", pinyin:"Háizi qù shàngxué le.", ru:"Ребёнок пошёл учиться."}},
+  {hz:"放学", py:"fàngxué", ru:"заканчивать уроки", status: "new", nextReview: 0, example:{hanzi:"下午四点放学。", pinyin:"Xiàwǔ sì diǎn fàngxué.", ru:"Занятия заканчиваются в 4 часа."}},
+  {hz:"班", py:"bān", ru:"класс, группа", status: "new", nextReview: 0, example:{hanzi:"我们班有很多学生。", pinyin:"Wǒmen bān yǒu hěn duō xuésheng.", ru:"В нашем классе много учащихся."}},
+  {hz:"同学", py:"tóngxué", ru:"одноклассник", status: "new", nextReview: 0, example:{hanzi:"他们是我的同学。", pinyin:"Tāmen shì wǒ de tóngxué.", ru:"Они мои одноклассники."}},
+  {hz:"教", py:"jiāo", ru:"преподавать, учить", status: "new", nextReview: 0, example:{hanzi:"老师教我们汉语。", pinyin:"Lǎoshī jiāo wǒmen Hànyǔ.", ru:"Учитель преподаёт нам китайский."}},
+  {hz:"教室", py:"jiàoshì", ru:"класс, аудитория", status: "new", nextReview: 0, example:{hanzi:"学生们在教室里。", pinyin:"Xuéshengmen zài jiàoshì lǐ.", ru:"Ученики в классе."}},
+  {hz:"课", py:"kè", ru:"урок, занятие", status: "new", nextReview: 0, example:{hanzi:"上课了。", pinyin:"Shàngkè le.", ru:"Урок начался."}},
+  {hz:"课本", py:"kèběn", ru:"учебник", status: "new", nextReview: 0, example:{hanzi:"打开课本。", pinyin:"Dǎkāi kèběn.", ru:"Откройте учебники."}},
+  {hz:"课文", py:"kèwén", ru:"текст урока", status: "new", nextReview: 0, example:{hanzi:"请读课文。", pinyin:"Qǐng dú kèwén.", ru:"Прочитайте текст урока."}},
+  {hz:"考", py:"kǎo", ru:"сдавать экзамен", status: "new", nextReview: 0, example:{hanzi:"今天考汉语。", pinyin:"Jīntiān kǎo Hànyǔ.", ru:"Сегодня экзамен по китайскому."}},
+  {hz:"考试", py:"kǎoshì", ru:"экзамен, тест", status: "new", nextReview: 0, example:{hanzi:"明天有考试。", pinyin:"Míngtiān yǒu kǎoshì.", ru:"Завтра экзамен."}},
+  {hz:"汉语", py:"Hànyǔ", ru:"китайский язык", status: "new", nextReview: 0, example:{hanzi:"我学习汉语。", pinyin:"Wǒ xuéxí Hànyǔ.", ru:"Я учу китайский язык."}},
+  {hz:"汉字", py:"Hànzì", ru:"китайский иероглиф", status: "new", nextReview: 0, example:{hanzi:"这个汉字怎么写？", pinyin:"Zhège Hànzì zěnme xiě?", ru:"Как пишется этот иероглиф?"}},
+  {hz:"字", py:"zì", ru:"иероглиф", status: "new", nextReview: 0, example:{hanzi:"这个字怎么读？", pinyin:"Zhège zì zěnme dú?", ru:"Как читается этот иероглиф?"}},
+  {hz:"本子", py:"běnzi", ru:"тетрадь", status: "new", nextReview: 0, example:{hanzi:"这个本子是我的。", pinyin:"Zhège běnzi shì wǒ de.", ru:"Эта тетрадь моя."}},
+  {hz:"书", py:"shū", ru:"книга", status: "new", nextReview: 0, example:{hanzi:"这是我的书。", pinyin:"Zhè shì wǒ de shū.", ru:"Это моя книга."}},
+  {hz:"读书", py:"dú shū", ru:"читать книгу, учиться", status: "new", nextReview: 0, example:{hanzi:"他在房间里读书。", pinyin:"Tā zài fángjiān lǐ dú shū.", ru:"Он читает книгу в комнате."}},
+  {hz:"读", py:"dú", ru:"читать (вслух), учиться", status: "new", nextReview: 0, example:{hanzi:"请读这句话。", pinyin:"Qǐng dú zhè jù huà.", ru:"Прочитай это предложение."}},
+  {hz:"看", py:"kàn", ru:"смотреть, читать", status: "new", nextReview: 0, example:{hanzi:"我看书。", pinyin:"Wǒ kàn shū.", ru:"Я читаю книгу."}},
+  {hz:"看见", py:"kànjiàn", ru:"увидеть", status: "new", nextReview: 0, example:{hanzi:"我看见他了。", pinyin:"Wǒ kànjiàn tā le.", ru:"Я увидел его."}},
+  {hz:"写", py:"xiě", ru:"писать", status: "new", nextReview: 0, example:{hanzi:"我写汉字。", pinyin:"Wǒ xiě Hànzì.", ru:"Я пишу иероглифы."}},
+  {hz:"黑板", py:"hēibǎn", ru:"классная доска", status: "new", nextReview: 0, example:{hanzi:"看黑板。", pinyin:"Kàn hēibǎn.", ru:"Смотрите на доску."}},
+  {hz:"画", py:"huà", ru:"рисовать, картина", status: "new", nextReview: 0, example:{hanzi:"她画画儿。", pinyin:"Tā huà huàr.", ru:"Она рисует картину."}},
+  {hz:"话", py:"huà", ru:"речь, слова", status: "new", nextReview: 0, example:{hanzi:"你说得话很对。", pinyin:"Nǐ shuō de huà hěn duì.", ru:"Твои слова верны."}},
+  {hz:"说话", py:"shuōhuà", ru:"говорить", status: "new", nextReview: 0, example:{hanzi:"不要说话。", pinyin:"Bùyào shuōhuà.", ru:"Не разговаривай."}},
+  {hz:"在", py:"zài", ru:"находиться в, в", status: "new", nextReview: 0, example:{hanzi:"表在桌子上。", pinyin:"Biǎo zài zhuōzi shàng.", ru:"Часы на столе."}},
+  {hz:"地方", py:"dìfang", ru:"место", status: "new", nextReview: 0, example:{hanzi:"这是什么地方？", pinyin:"Zhè shì shénme dìfang?", ru:"Что это за место?"}},
+  {hz:"上", py:"shàng", ru:"вверху, на, подниматься", status: "new", nextReview: 0, example:{hanzi:"桌子上。", pinyin:"Zhuōzi shàng.", ru:"На столе."}},
+  {hz:"上边", py:"shàngbiān", ru:"вверху, сверху", status: "new", nextReview: 0, example:{hanzi:"书在桌子上边。", pinyin:"Shū zài zhuōzi shàngbiān.", ru:"Книга сверху на столе."}},
+  {hz:"下面", py:"xiàmiàn", ru:"снизу, под", status: "new", nextReview: 0, example:{hanzi:"猫在桌子下面。", pinyin:"Māo zài zhuōzi xiàmiàn.", ru:"Кошка под столом."}},
+  {hz:"里", py:"lǐ", ru:"внутри, в", status: "new", nextReview: 0, example:{hanzi:"包里有什么？", pinyin:"Bāo lǐ yǒu shénme?", ru:"Что в сумке?"}},
+  {hz:"前", py:"qián", ru:"впереди, до", status: "new", nextReview: 0, example:{hanzi:"向前走。", pinyin:"Xiàng qián zǒu.", ru:"Иди вперёд."}},
+  {hz:"前面", py:"qiánmiàn", ru:"спереди, впереди", status: "new", nextReview: 0, example:{hanzi:"学校在前面。", pinyin:"Xuéxiào zài qiánmiàn.", ru:"Школа впереди."}},
+  {hz:"后", py:"hòu", ru:"после, позади", status: "new", nextReview: 0, example:{hanzi:"三天后。", pinyin:"Sān tiān hòu.", ru:"Через 3 дня."}},
+  {hz:"后面", py:"hòumiàn", ru:"сзади, позади", status: "new", nextReview: 0, example:{hanzi:"他在我后面。", pinyin:"Tā zài wǒ hòumiàn.", ru:"Он позади меня."}},
+  {hz:"旁", py:"páng", ru:"сбоку, рядом", status: "new", nextReview: 0, example:{hanzi:"旁边有人。", pinyin:"Pángbiān yǒu rén.", ru:"Рядом кто-то есть."}},
+  {hz:"旁边", py:"pángbiān", ru:"сбоку, сбоку от", status: "new", nextReview: 0, example:{hanzi:"他坐在我旁边。", pinyin:"Tā zuò zài wǒ pángbiān.", ru:"Он сидит рядом со мной."}},
+  {hz:"东", py:"dōng", ru:"восток", status: "new", nextReview: 0, example:{hanzi:"太阳从东方升起。", pinyin:"Tàiyáng cóng dōngfāng shēngqǐ.", ru:"Солнце встаёт на востоке."}},
+  {hz:"南", py:"nán", ru:"юг", status: "new", nextReview: 0, example:{hanzi:"南方很热。", pinyin:"Nánfāng hěn rè.", ru:"На юге очень жарко."}},
+  {hz:"北", py:"běi", ru:"север", status: "new", nextReview: 0, example:{hanzi:"北京在中国的北方。", pinyin:"Běijīng zài Zhōngguó de běifāng.", ru:"Пекин на севере Китая."}},
+  {hz:"北京", py:"Běijīng", ru:"Пекин", status: "new", nextReview: 0, example:{hanzi:"我住在北京。", pinyin:"Wǒ zhù zài Běijīng.", ru:"Я живу в Пекине."}},
+  {hz:"国", py:"guó", ru:"страна, государство", status: "new", nextReview: 0, example:{hanzi:"你是哪国人？", pinyin:"Nǐ shì nǎ guó rén?", ru:"Из какой ты страны?"}},
+  {hz:"国家", py:"guójiā", ru:"страна", status: "new", nextReview: 0, example:{hanzi:"中国是个大国家。", pinyin:"Zhōngguó shì gè dà guójiā.", ru:"Китай — большая страна."}},
+  {hz:"国外", py:"guówài", ru:"заграница", status: "new", nextReview: 0, example:{hanzi:"他去国外了。", pinyin:"Tā qù guówài le.", ru:"Он уехал за границу."}},
+  {hz:"中国", py:"Zhōngguó", ru:"Китай", status: "new", nextReview: 0, example:{hanzi:"我喜欢中国。", pinyin:"Wǒ xǐhuan Zhōngguó.", ru:"Мне нравится Китай."}},
+  {hz:"工作", py:"gōngzuò", ru:"работа, работать", status: "new", nextReview: 0, example:{hanzi:"我在银行工作。", pinyin:"Wǒ zài yínháng gōngzuò.", ru:"Я работаю в банке."}},
+  {hz:"上班", py:"shàngbān", ru:"идти на работу", status: "new", nextReview: 0, example:{hanzi:"我八点上班。", pinyin:"Wǒ bā diǎn shàngbān.", ru:"Я иду на работу в 8 часов."}},
+  {hz:"工人", py:"gōngrén", ru:"рабочий", status: "new", nextReview: 0, example:{hanzi:"我爸爸是工人。", pinyin:"Wǒ bàba shì gōngrén.", ru:"Мой папа — рабочий."}},
+  {hz:"医生", py:"yīshēng", ru:"врач", status: "new", nextReview: 0, example:{hanzi:"他是好医生。", pinyin:"Tā shì hǎo yīshēng.", ru:"Он хороший врач."}},
+  {hz:"医院", py:"yīyuàn", ru:"больница", status: "new", nextReview: 0, example:{hanzi:"他在医院看病。", pinyin:"Tā zài yīyuàn kànbìng.", ru:"Он лечится в больнице."}},
+  {hz:"病", py:"bìng", ru:"болезнь, болеть", status: "new", nextReview: 0, example:{hanzi:"他生病了。", pinyin:"Tā shēngbìng le.", ru:"Он заболел."}},
+  {hz:"病人", py:"bìngrén", ru:"пациент, больной", status: "new", nextReview: 0, example:{hanzi:"医院里有很多病人。", pinyin:"Yīyuàn lǐ yǒu hěn duō bìngrén.", ru:"В больнице много больных."}},
+  {hz:"看病", py:"kàn bìng", ru:"обращаться к врачу", status: "new", nextReview: 0, example:{hanzi:"他去医院看病。", pinyin:"Tā qù yīyuàn kàn bìng.", ru:"Он пошёл в больницу к врачу."}},
+  {hz:"商", py:"shāng", ru:"торговля, бизнес", status: "new", nextReview: 0, example:{hanzi:"商人。", pinyin:"Shāngrén.", ru:"Бизнесмен."}},
+  {hz:"商店", py:"shāngdiàn", ru:"магазин", status: "new", nextReview: 0, example:{hanzi:"去商店买东西。", pinyin:"Qù shāngdiàn mǎi dōngxi.", ru:"Пойти в магазин купить вещи."}},
+  {hz:"买", py:"mǎi", ru:"покупать", status: "new", nextReview: 0, example:{hanzi:"我想买书。", pinyin:"Wǒ xiǎng mǎi shū.", ru:"Я хочу купить книгу."}},
+  {hz:"卖", py:"mài", ru:"продавать", status: "new", nextReview: 0, example:{hanzi:"这里卖水果。", pinyin:"Zhèlǐ mài shuǐguǒ.", ru:"Здесь продают фрукты."}},
+  {hz:"钱", py:"qián", ru:"деньги", status: "new", nextReview: 0, example:{hanzi:"这个要多少钱？", pinyin:"Zhège yào duōshao qián?", ru:"Сколько это стоит?"}},
+  {hz:"钱包", py:"qiánbāo", ru:"кошелёк", status: "new", nextReview: 0, example:{hanzi:"我丢了钱包。", pinyin:"Wǒ diū le qiánbāo.", ru:"Я потерял кошелёк."}},
+  {hz:"块", py:"kuài", ru:"кусок, юань", status: "new", nextReview: 0, example:{hanzi:"三块钱。", pinyin:"Sān kuài qián.", ru:"3 юаня."}},
+  {hz:"贵", py:"guì", ru:"дорогой (о цене)", status: "new", nextReview: 0, example:{hanzi:"这个太贵了。", pinyin:"Zhège tài guì le.", ru:"Это слишком дорого."}},
+  {hz:"东西", py:"dōngxi", ru:"вещь, предмет", status: "new", nextReview: 0, example:{hanzi:"你要买什么东西？", pinyin:"Nǐ yào mǎi shénme dōngxi?", ru:"Какую вещь ты хочешь купить?"}},
+  {hz:"饭店", py:"fàndiàn", ru:"ресторан, отель", status: "new", nextReview: 0, example:{hanzi:"我们在饭店吃饭。", pinyin:"Wǒmen zài fàndiàn chīfàn.", ru:"Мы едим в ресторане."}},
+  {hz:"先生", py:"xiānsheng", ru:"господин", status: "new", nextReview: 0, example:{hanzi:"先生，您要什么？", pinyin:"Xiānsheng, nín yào shénme?", ru:"Господин, что вы хотите?"}},
+  {hz:"小姐", py:"xiǎojiě", ru:"девушка, мисс", status: "new", nextReview: 0, example:{hanzi:"小姐，请帮我。", pinyin:"Xiǎojiě, qǐng bāng wǒ.", ru:"Мисс, пожалуйста, помогите мне."}},
+  {hz:"吃", py:"chī", ru:"есть, кушать", status: "new", nextReview: 0, example:{hanzi:"你吃饭了吗？", pinyin:"Nǐ chīfàn le ma?", ru:"Ты поел?"}},
+  {hz:"吃饭", py:"chīfàn", ru:"кушать, обедать", status: "new", nextReview: 0, example:{hanzi:"我们一起吃饭吧。", pinyin:"Wǒmen yīqǐ chīfàn ba.", ru:"Давай поедим вместе."}},
+  {hz:"饭", py:"fàn", ru:"еда, рис", status: "new", nextReview: 0, example:{hanzi:"该做饭了。", pinyin:"Gāi zuò fàn le.", ru:"Пора готовить еду."}},
+  {hz:"米饭", py:"mǐfàn", ru:"вареный рис", status: "new", nextReview: 0, example:{hanzi:"我喜欢吃米饭。", pinyin:"Wǒ xǐhuan chī mǐfàn.", ru:"Я люблю есть рис."}},
+  {hz:"面条", py:"miàntiáo", ru:"лапша", status: "new", nextReview: 0, example:{hanzi:"这碗面条很好吃。", pinyin:"Zhè wǎn miàntiáo hěn hǎochī.", ru:"Эта пиала лапши очень вкусная."}},
+  {hz:"面包", py:"miànbāo", ru:"хлеб", status: "new", nextReview: 0, example:{hanzi:"早上吃面包。", pinyin:"Zǎoshang chī miànbāo.", ru:"Утром ем хлеб."}},
+  {hz:"包子", py:"bāozi", ru:"баоцзы (паровые пирожки)", status: "new", nextReview: 0, example:{hanzi:"早上我吃包子。", pinyin:"Zǎoshang wǒ chī bāozi.", ru:"Утром я ем баоцзы."}},
+  {hz:"饺子", py:"jiǎozi", ru:"пельмени (встречается в HSK1)", status: "new", nextReview: 0, example:{hanzi:"吃饺子。", pinyin:"Chī jiǎozi.", ru:"Есть пельмени."}},
+  {hz:"菜", py:"cài", ru:"блюдо, овощи", status: "new", nextReview: 0, example:{hanzi:"中国菜很好吃。", pinyin:"Zhōngguó cài hěn hǎochī.", ru:"Китайская кухня очень вкусная."}},
+  {hz:"好吃", py:"hǎochī", ru:"вкусный", status: "new", nextReview: 0, example:{hanzi:"这个菜很好吃。", pinyin:"Zhège cài hěn hǎochī.", ru:"Это блюдо очень вкусное."}},
+  {hz:"肉", py:"ròu", ru:"мясо", status: "new", nextReview: 0, example:{hanzi:"我不吃肉。", pinyin:"Wǒ bù chī ròu.", ru:"Я не ем мясо."}},
+  {hz:"鸡", py:"jī", ru:"курица", status: "new", nextReview: 0, example:{hanzi:"我家养了鸡。", pinyin:"Wǒ jiā yǎng le jī.", ru:"Дома мы держим кур."}},
+  {hz:"鸡蛋", py:"jīdàn", ru:"куриное яйцо", status: "new", nextReview: 0, example:{hanzi:"早上吃一个鸡蛋。", pinyin:"Zǎoshang chī yī gè jīdàn.", ru:"Утром съедаю одно яйцо."}},
+  {hz:"苹果", py:"píngguǒ", ru:"яблоко", status: "new", nextReview: 0, example:{hanzi:"吃苹果。", pinyin:"Chī píngguǒ.", ru:"Есть яблоки."}},
+  {hz:"水果", py:"shuǐguǒ", ru:"фрукты", status: "new", nextReview: 0, example:{hanzi:"多吃水果。", pinyin:"Duō chī shuǐguǒ.", ru:"Ешь больше фруктов."}},
+  {hz:"饿", py:"è", ru:"голодный", status: "new", nextReview: 0, example:{hanzi:"我饿了，想吃饭。", pinyin:"Wǒ è le, xiǎng chīfàn.", ru:"Я проголодался, хочу поесть."}},
+  {hz:"渴", py:"kě", ru:"испытывающий жажду", status: "new", nextReview: 0, example:{hanzi:"我渴了，想喝水。", pinyin:"Wǒ kě le, xiǎng hē shuǐ.", ru:"Я хочу пить, мне нужна вода."}},
+  {hz:"喝", py:"hē", ru:"пить", status: "new", nextReview: 0, example:{hanzi:"我想喝水。", pinyin:"Wǒ xiǎng hē shuǐ.", ru:"Я хочу пить воду."}},
+  {hz:"水", py:"shuǐ", ru:"вода", status: "new", nextReview: 0, example:{hanzi:"请喝水。", pinyin:"Qǐng hē shuǐ.", ru:"Выпейте воды."}},
+  {hz:"茶", py:"chá", ru:"чай", status: "new", nextReview: 0, example:{hanzi:"请喝茶。", pinyin:"Qǐng hē chá.", ru:"Пейте чай, пожалуйста."}},
+  {hz:"奶", py:"nǎi", ru:"молоко", status: "new", nextReview: 0, example:{hanzi:"我想喝奶。", pinyin:"Wǒ xiǎng hē nǎi.", ru:"Я хочу молоко."}},
+  {hz:"牛奶", py:"niúnǎi", ru:"коровье молоко", status: "new", nextReview: 0, example:{hanzi:"早上喝牛奶。", pinyin:"Zǎoshang hē niúnǎi.", ru:"Утром пью молоко."}},
+  {hz:"杯", py:"bēi", ru:"чашка, стакан (счётное слово)", status: "new", nextReview: 0, example:{hanzi:"请给我一杯水。", pinyin:"Qǐng gěi wǒ yī bēi shuǐ.", ru:"Дайте мне чашку воды."}},
+  {hz:"杯子", py:"bēizi", ru:"стакан, чашка", status: "new", nextReview: 0, example:{hanzi:"桌子上有个杯子。", pinyin:"Zhuōzi shàng yǒu gè bēizi.", ru:"На столе есть стакан."}},
+  {hz:"好听", py:"hǎotīng", ru:"приятный на слух", status: "new", nextReview: 0, example:{hanzi:"这首歌很好听。", pinyin:"Zhè shǒu gē hěn hǎotīng.", ru:"Эта песня очень красивая."}},
+  {hz:"好看", py:"hǎokàn", ru:"красивый, интересный", status: "new", nextReview: 0, example:{hanzi:"这部电影很好看。", pinyin:"Zhè bù diànyǐng hěn hǎokàn.", ru:"Этот фильм очень интересный."}},
+  {hz:"好玩", py:"hǎowán", ru:"весёлый, забавный", status: "new", nextReview: 0, example:{hanzi:"这个游戏很好玩。", pinyin:"Zhège yóuxì hěn hǎowán.", ru:"Эта игра очень весёлая."}},
+  {hz:"爱好", py:"àihào", ru:"хобби, увлечение", status: "new", nextReview: 0, example:{hanzi:"我的爱好是看书。", pinyin:"Wǒ de àihào shì kàn shū.", ru:"Моё хобби — чтение книг."}},
+  {hz:"爱", py:"ài", ru:"любить", status: "new", nextReview: 0, example:{hanzi:"我爱我的家人。", pinyin:"Wǒ ài wǒ de jiārén.", ru:"Я люблю свою семью."}},
+  {hz:"喜欢", py:"xǐhuan", ru:"нравиться", status: "new", nextReview: 0, example:{hanzi:"我喜欢看书。", pinyin:"Wǒ xǐhuan kàn shū.", ru:"Мне нравится читать."}},
+  {hz:"房间", py:"fángjiān", ru:"комната", status: "new", nextReview: 0, example:{hanzi:"这个房间很大。", pinyin:"Zhège fángjiān hěn dà.", ru:"Эта комната большая."}},
+  {hz:"门", py:"mén", ru:"дверь", status: "new", nextReview: 0, example:{hanzi:"请关门。", pinyin:"Qǐng guān mén.", ru:"Закройте дверь."}},
+  {hz:"门口", py:"ménkǒu", ru:"вход, дверной проём", status: "new", nextReview: 0, example:{hanzi:"我在学校门口等你。", pinyin:"Wǒ zài xuéxiào ménkǒu děng nǐ.", ru:"Я жду тебя у входа в школу."}},
+  {hz:"关", py:"guān", ru:"закрывать, выключать", status: "new", nextReview: 0, example:{hanzi:"请关门。", pinyin:"Qǐng guān mén.", ru:"Закройте дверь."}},
+  {hz:"关上", py:"guānshàng", ru:"закрыть (плотно)", status: "new", nextReview: 0, example:{hanzi:"把窗户关上。", pinyin:"Bǎ chuānghu guānshàng.", ru:"Закрой окно."}},
+  {hz:"开", py:"kāi", ru:"открывать, включать", status: "new", nextReview: 0, example:{hanzi:"请开门。", pinyin:"Qǐng kāi mén.", ru:"Откройте дверь."}},
+  {hz:"开关", py:"kāiguān", ru:"выключатель, переключатель", status: "new", nextReview: 0, example:{hanzi:"开关在哪里？", pinyin:"Kāiguān zài nǎlǐ?", ru:"Где выключатель?"}},
+  {hz:"桌子", py:"zhuōzi", ru:"стол", status: "new", nextReview: 0, example:{hanzi:"桌子上有一本书。", pinyin:"Zhuōzi shàng yǒu yī běn shū.", ru:"На столе лежит книга."}},
+  {hz:"椅子", py:"yǐzi", ru:"стул", status: "new", nextReview: 0, example:{hanzi:"坐在椅子上。", pinyin:"Zuò zài yǐzi shàng.", ru:"Сидеть на стуле."}},
+  {hz:"床", py:"chuáng", ru:"кровать", status: "new", nextReview: 0, example:{hanzi:"床上有一本书。", pinyin:"Chuáng shàng yǒu yī běn shū.", ru:"На кровати лежит книга."}},
+  {hz:"电", py:"diàn", ru:"электричество", status: "new", nextReview: 0, example:{hanzi:"手机没电了。", pinyin:"Shǒujī méi diàn le.", ru:"У телефона села батарея."}},
+  {hz:"电话", py:"diànhuà", ru:"телефон", status: "new", nextReview: 0, example:{hanzi:"这是我的电话号码。", pinyin:"Zhè shì wǒ de diànhuà hàomǎ.", ru:"Это мой номер телефона."}},
+  {hz:"打电话", py:"dǎ diànhuà", ru:"звонить по телефону", status: "new", nextReview: 0, example:{hanzi:"我给你打电话。", pinyin:"Wǒ gěi nǐ dǎ diànhuà.", ru:"Я позвоню тебе."}},
+  {hz:"电脑", py:"diànnǎo", ru:"компьютер", status: "new", nextReview: 0, example:{hanzi:"我在买电脑。", pinyin:"Wǒ zài mǎi diànnǎo.", ru:"Я покупаю компьютер."}},
+  {hz:"电视", py:"diànshì", ru:"телевизор", status: "new", nextReview: 0, example:{hanzi:"我喜欢看电视。", pinyin:"Wǒ xǐhuan kàn diànshì.", ru:"Я люблю смотреть телевизор."}},
+  {hz:"电视机", py:"diànshìjī", ru:"телевизор (аппарат)", status: "new", nextReview: 0, example:{hanzi:"我家有一个新电视机。", pinyin:"Wǒ jiā yǒu yī gè xīn diànshìjī.", ru:"Дома у меня новый телевизор."}},
+  {hz:"电影", py:"diànyǐng", ru:"фильм", status: "new", nextReview: 0, example:{hanzi:"我们一起去看电影。", pinyin:"Wǒmen yīqǐ qù kàn diànyǐng.", ru:"Пойдём посмотрим фильм вместе."}},
+  {hz:"电影院", py:"diànyǐngyuàn", ru:"кинотеатр", status: "new", nextReview: 0, example:{hanzi:"电影院在附近。", pinyin:"Diànyǐngyuàn zài fùjìn.", ru:"Кинотеатр поблизости."}},
+  {hz:"包", py:"bāo", ru:"сумка, пакет", status: "new", nextReview: 0, example:{hanzi:"这是我的包。", pinyin:"Zhè shì wǒ de bāo.", ru:"Это моя сумка."}},
+  {hz:"楼", py:"lóu", ru:"здание, этаж", status: "new", nextReview: 0, example:{hanzi:"他在三楼。", pinyin:"Tā zài sān lóu.", ru:"Он на 3-м этаже."}},
+  {hz:"穿", py:"chuān", ru:"носить, надевать", status: "new", nextReview: 0, example:{hanzi:"她穿红色的裙子。", pinyin:"Tā chuān hóngsè de qúnzi.", ru:"Она носит красное платье."}},
+  {hz:"白", py:"bái", ru:"белый", status: "new", nextReview: 0, example:{hanzi:"这件衣服是白色的。", pinyin:"Zhè jiàn yīfu shì báisè de.", ru:"Эта одежда белого цвета."}},
+  {hz:"黑", py:"hēi", ru:"чёрный, тёмный", status: "new", nextReview: 0, example:{hanzi:"天黑了。", pinyin:"Tiān hēi le.", ru:"Стемнело."}},
+  {hz:"红", py:"hóng", ru:"красный", status: "new", nextReview: 0, example:{hanzi:"她喜欢红色。", pinyin:"Tā xǐhuan hóngsè.", ru:"Ей нравится красный цвет."}},
+  {hz:"干", py:"gān", ru:"сухой", status: "new", nextReview: 0, example:{hanzi:"衣服干了。", pinyin:"Yīfu gān le.", ru:"Одежда высохла."}},
+  {hz:"干净", py:"gānjìng", ru:"чистый", status: "new", nextReview: 0, example:{hanzi:"房间很干净。", pinyin:"Fángjiān hěn gānjìng.", ru:"Комната очень чистая."}},
+  {hz:"动", py:"dòng", ru:"двигаться", status: "new", nextReview: 0, example:{hanzi:"不要动。", pinyin:"Bùyào dòng.", ru:"Не двигайся."}},
+  {hz:"动作", py:"dòngzuò", ru:"движение, действие", status: "new", nextReview: 0, example:{hanzi:"他的动作很快。", pinyin:"Tā de dòngzuò hěn kuài.", ru:"Его движения очень быстрые."}},
+  {hz:"跑", py:"pǎo", ru:"бегать", status: "new", nextReview: 0, example:{hanzi:"快跑！", pinyin:"Kuài pǎo!", ru:"Быстро беги!"}},
+  {hz:"跑步", py:"pǎobù", ru:"бегать (как спорт)", status: "new", nextReview: 0, example:{hanzi:"我每天早上跑步。", pinyin:"Wǒ měitiān zǎoshang pǎobù.", ru:"Я бегаю каждое утро."}},
+  {hz:"车", py:"chē", ru:"машина, транспорт", status: "new", nextReview: 0, example:{hanzi:"地上有很多车。", pinyin:"Dìshàng yǒu hěn duō chē.", ru:"На дороге много машин."}},
+  {hz:"汽车", py:"qìchē", ru:"автомобиль", status: "new", nextReview: 0, example:{hanzi:"这是一辆新汽车。", pinyin:"Zhè shì yī liàng xīn qìchē.", ru:"Это новая машина."}},
+  {hz:"开车", py:"kāi chē", ru:"водить машину", status: "new", nextReview: 0, example:{hanzi:"我会开车。", pinyin:"Wǒ huì kāi chē.", ru:"Я умею водить машину."}},
+  {hz:"火车", py:"huǒchē", ru:"поезд", status: "new", nextReview: 0, example:{hanzi:"我们坐火车去。", pinyin:"Wǒmen zuò huǒchē qù.", ru:"Мы поедем на поезде."}},
+  {hz:"火车站", py:"huǒchēzhàn", ru:"железнодорожный вокзал", status: "new", nextReview: 0, example:{hanzi:"火车站就在前面。", pinyin:"Huǒchēzhàn jiù zài qiánmiàn.", ru:"Вокзал прямо впереди."}},
+  {hz:"车站", py:"chēzhàn", ru:"остановка, вокзал", status: "new", nextReview: 0, example:{hanzi:"我在车站等你。", pinyin:"Wǒ zài chēzhàn děng nǐ.", ru:"Я жду тебя на остановке."}},
+  {hz:"车票", py:"chēpiào", ru:"билет (на транспорт)", status: "new", nextReview: 0, example:{hanzi:"我买了两张车票。", pinyin:"Wǒ mǎi le liǎng zhāng chēpiào.", ru:"Я купил два билета."}},
+  {hz:"票", py:"piào", ru:"билет", status: "new", nextReview: 0, example:{hanzi:"买门票。", pinyin:"Mǎi ménpiào.", ru:"Купить входной билет."}},
+  {hz:"飞", py:"fēi", ru:"летать", status: "new", nextReview: 0, example:{hanzi:"小鸟在天上飞。", pinyin:"Xiǎo niǎo zài tiānshàng fēi.", ru:"Птичка летает в небе."}},
+  {hz:"飞机", py:"fēijī", ru:"самолёт", status: "new", nextReview: 0, example:{hanzi:"我坐飞机去北京。", pinyin:"Wǒ zuò fēijī qù Běijīng.", ru:"Я лечу в Пекин на самолёте."}},
+  {hz:"路", py:"lù", ru:"дорога, путь", status: "new", nextReview: 0, example:{hanzi:"这条路很长。", pinyin:"Zhè tiáo lù hěn cháng.", ru:"Эта дорога длинная."}},
+  {hz:"路口", py:"lùkǒu", ru:"перекрёсток", status: "new", nextReview: 0, example:{hanzi:"在路口右转。", pinyin:"Zài lùkǒu yòu zhuǎn.", ru:"Поверните направо на перекрёстке."}},
+  {hz:"火", py:"huǒ", ru:"огонь", status: "new", nextReview: 0, example:{hanzi:"别玩火。", pinyin:"Bié wán huǒ.", ru:"Не играй с огнём."}},
+  {hz:"海", py:"hǎi", ru:"море", status: "new", nextReview: 0, example:{hanzi:"我喜欢海边。", pinyin:"Wǒ xǐhuan hǎibiān.", ru:"Мне нравится берег моря."}},
+  {hz:"山", py:"shān", ru:"гора", status: "new", nextReview: 0, example:{hanzi:"爬山。", pinyin:"Pá shān.", ru:"Подниматься на гору."}},
+  {hz:"花", py:"huā", ru:"цветок", status: "new", nextReview: 0, example:{hanzi:"花园里有花。", pinyin:"Huāyuán lǐ yǒu huā.", ru:"В саду есть цветы."}},
+  {hz:"猫", py:"māo", ru:"кошка", status: "new", nextReview: 0, example:{hanzi:"我家有一只猫。", pinyin:"Wǒ jiā yǒu yī zhī māo.", ru:"У меня дома есть кошка."}},
+  {hz:"球", py:"qiú", ru:"мяч", status: "new", nextReview: 0, example:{hanzi:"打球。", pinyin:"Dǎ qiú.", ru:"Играть в мяч."}},
+  {hz:"打", py:"dǎ", ru:"бить, играть (в мяч)", status: "new", nextReview: 0, example:{hanzi:"他们喜欢打篮球。", pinyin:"Tāmen xǐhuan dǎ lánqiú.", ru:"Они любят играть в баскетбол."}},
+  {hz:"唱歌", py:"chànggē", ru:"петь песню", status: "new", nextReview: 0, example:{hanzi:"她喜欢唱歌。", pinyin:"Tā xǐhuan chànggē.", ru:"Ей нравится петь."}},
+  {hz:"进", py:"jìn", ru:"входить", status: "new", nextReview: 0, example:{hanzi:"请进。", pinyin:"Qǐng jìn.", ru:"Войдите, пожалуйста."}},
+  {hz:"进来", py:"jìnlái", ru:"входить (сюда)", status: "new", nextReview: 0, example:{hanzi:"快进来。", pinyin:"Kuài jìnlái.", ru:"Быстрее заходи."}},
+  {hz:"进去", py:"jìnqù", ru:"входить (туда)", status: "new", nextReview: 0, example:{hanzi:"不要进去。", pinyin:"Bùyào jìnqù.", ru:"Не заходи туда."}},
+  {hz:"出", py:"chū", ru:"выходить", status: "new", nextReview: 0, example:{hanzi:"他出去了。", pinyin:"Tā chūqù le.", ru:"Он вышел."}},
+  {hz:"出来", py:"chūlái", ru:"выходить (сюда)", status: "new", nextReview: 0, example:{hanzi:"请出来一下。", pinyin:"Qǐng chūlái yīxià.", ru:"Выйди на минутку, пожалуйста."}},
+  {hz:"出去", py:"chūqù", ru:"выходить (туда)", status: "new", nextReview: 0, example:{hanzi:"不要出去。", pinyin:"Bùyào chūqù.", ru:"Не выходи."}},
+  {hz:"回", py:"huí", ru:"возвращаться", status: "new", nextReview: 0, example:{hanzi:"我回家了。", pinyin:"Wǒ huí jiā le.", ru:"Я вернулся домой."}},
+  {hz:"回到", py:"huídào", ru:"возвращаться в...", status: "new", nextReview: 0, example:{hanzi:"回到学校。", pinyin:"Huídào xuéxiào.", ru:"Вернуться в школу."}},
+  {hz:"回家", py:"huí jiā", ru:"идти/возвращаться домой", status: "new", nextReview: 0, example:{hanzi:"我想回家。", pinyin:"Wǒ xiǎng huí jiā.", ru:"Я хочу пойти домой."}},
+  {hz:"回来", py:"huílái", ru:"возвращаться (сюда)", status: "new", nextReview: 0, example:{hanzi:"他什么时候回来？", pinyin:"Tā shénme shíhou huílái?", ru:"Когда он вернётся?"}},
+];
+
+const DIALOGUES = [
+  {
+    id: 1, title: 'Урок 1: Знакомство',
+    lines: [
+      { hz: '你好！', py: 'Nǐ hǎo!', ru: 'Привет!' },
+      { hz: '你好！你叫什么名字？', py: 'Nǐ hǎo! Nǐ jiào shénme míngzi?', ru: 'Привет! Как тебя зовут?' },
+      { hz: '我叫李月。你呢？', py: 'Wǒ jiào Lǐ Yuè. Nǐ ne?', ru: 'Меня зовут Ли Юэ. А тебя?' },
+      { hz: '我叫大卫。', py: 'Wǒ jiào Dàwèi.', ru: 'Меня зовут Дэвид.' }
+    ]
+  }
+];
+
+let speechRate = 0.85;
+let srsData = JSON.parse(localStorage.getItem('hsk_srs_data')) || {};
+let filterLessonId = null; 
+
+const vocab = defaultVocab.map((item, i) => ({
+  ...item, id: i + 1, status: srsData[item.hz]?.status || 'new'
+}));
+
+function saveSRS() {
+  const dataToSave = {};
+  vocab.forEach(w => dataToSave[w.hz] = { status: w.status });
+  localStorage.setItem('hsk_srs_data', JSON.stringify(dataToSave));
+  updateSRSStats();
+}
+
+function updateSRSStats() {
+  document.getElementById('countNew').textContent = vocab.filter(w => w.status === 'new').length;
+  document.getElementById('countReview').textContent = vocab.filter(w => w.status === 'review').length;
+  document.getElementById('countLearned').textContent = vocab.filter(w => w.status === 'learned').length;
+}
+
+// ============ WEB SPEECH ============
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'zh-CN';
+  utterance.rate = speechRate;
+  window.speechSynthesis.speak(utterance);
+}
+
+function removeTones(pinyin) {
+  return pinyin.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '').toLowerCase();
+}
+
+// ============ THREE.JS BG ============
+const canvas = document.getElementById('three-bg');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.z = 30;
+
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const pCount = 40;
+const geo = new THREE.BufferGeometry();
+const pos = new Float32Array(pCount * 3);
+
+for (let i = 0; i < pCount; i++) {
+  pos[i * 3] = (Math.random() - 0.5) * 60;
+  pos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+  pos[i * 3 + 2] = -10 - Math.random() * 20;
+}
+
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+const mat = new THREE.PointsMaterial({ size: 1.2, color: 0xd4af37, transparent: true, opacity: 0.6 });
+const particles = new THREE.Points(geo, mat);
+scene.add(particles);
+
+function anim3D() {
+  requestAnimationFrame(anim3D);
+  particles.rotation.y += 0.0004;
+  particles.position.y += 0.01;
+  if(particles.position.y > 10) particles.position.y = -10;
+  renderer.render(scene, camera);
+}
+anim3D();
+
+// ============ FLASHCARDS ============
+let currentCardIndex = 0;
+const flashcard = document.getElementById('flashcard');
+
+function getActiveVocab() { return filterLessonId ? vocab.filter(w => w.lesson === filterLessonId) : vocab; }
+
+function updateCard() {
+  const activeList = getActiveVocab();
+  if (activeList.length === 0) return;
+  if (currentCardIndex >= activeList.length) currentCardIndex = 0;
+
+  const w = activeList[currentCardIndex];
+  document.getElementById('cardHanzi').textContent = w.hz;
+  document.getElementById('cardWordId').textContent = `#${w.id}`;
+
+  const badge = document.getElementById('cardBadge');
+  badge.className = `badge badge-${w.status}`;
+  badge.textContent = w.status === 'learned' ? '✅ Выучено' : w.status === 'review' ? '🔄 В процессе' : '🆕 Новое';
+
+  const back = document.getElementById('cardBackContent');
+  back.innerHTML = `
+    <div style="width:100%; z-index:2;">
+      <div class="pinyin-text">${w.py} <button class="audio-icon-btn" onclick="event.stopPropagation(); speak('${w.hz}')">🔊</button></div>
+      <div class="meaning-text">${w.ru}</div>
+      ${w.example ? `
+        <div class="example-box">
+          <div style="font-weight:bold; font-size:1.2rem; font-family:'Noto Serif SC', serif; color:var(--red-imperial)">${w.example.hanzi} <button class="audio-icon-btn" onclick="event.stopPropagation(); speak('${w.example.hanzi}')">🔊</button></div>
+          <div style="color:var(--gold-main); font-weight:700; font-size:0.9rem;">${w.example.pinyin}</div>
+          <div style="color:var(--text); font-size:0.9rem;">${w.example.ru}</div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  document.getElementById('counter').textContent = `${currentCardIndex + 1} / ${activeList.length}`;
+  flashcard.classList.remove('flipped');
+}
+
+flashcard.addEventListener('click', () => {
+  if (flashcard.classList.toggle('flipped')) speak(getActiveVocab()[currentCardIndex].hz);
+});
+
+document.getElementById('prevCard').addEventListener('click', () => {
+  const list = getActiveVocab();
+  currentCardIndex = (currentCardIndex - 1 + list.length) % list.length;
+  updateCard();
+});
+document.getElementById('nextCard').addEventListener('click', () => {
+  currentCardIndex = (currentCardIndex + 1) % getActiveVocab().length;
+  updateCard();
+});
+
+document.getElementById('btnKnow').addEventListener('click', () => {
+  getActiveVocab()[currentCardIndex].status = 'learned';
+  saveSRS();
+  currentCardIndex = (currentCardIndex + 1) % getActiveVocab().length;
+  updateCard();
+});
+document.getElementById('btnAgain').addEventListener('click', () => {
+  getActiveVocab()[currentCardIndex].status = 'review';
+  saveSRS();
+  currentCardIndex = (currentCardIndex + 1) % getActiveVocab().length;
+  updateCard();
+});
+
+// ============ HANZI WRITER ============
+function openStrokeModal() {
+  const hz = getActiveVocab()[currentCardIndex].hz;
+  document.getElementById('strokeHanziTitle').textContent = `Порядок черт: ${hz}`;
+  document.getElementById('strokeModal').classList.add('active');
+  document.getElementById('hanzi-writer-target').innerHTML = '';
+  HanziWriter.create('hanzi-writer-target', hz[0], { width: 220, height: 220, padding: 5, strokeColor: '#800f2e' }).animateCharacter();
+}
+function closeStrokeModal() { document.getElementById('strokeModal').classList.remove('active'); }
+
+// ============ SETTINGS ============
+document.getElementById('settingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('active'));
+function closeSettingsModal() { document.getElementById('settingsModal').classList.remove('active'); }
+document.getElementById('speechRate').addEventListener('input', (e) => {
+  speechRate = parseFloat(e.target.value);
+  document.getElementById('speedVal').textContent = speechRate;
+});
+document.getElementById('resetSrsBtn').addEventListener('click', () => {
+  if (confirm('Сбросить весь прогресс SRS?')) {
+    localStorage.removeItem('hsk_srs_data');
+    vocab.forEach(w => w.status = 'new');
+    updateSRSStats(); updateCard(); closeSettingsModal();
+  }
+});
+
+// ============ VOCAB LIST ============
+let currentSort = 'default';
+
+function renderVocabList() {
+  let list = [...vocab];
+  if (currentSort === 'pinyin') list.sort((a, b) => a.py.localeCompare(b.py));
+  else if (currentSort === 'translation') list.sort((a, b) => a.ru.localeCompare(b.ru));
+
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  if (q) list = list.filter(w => w.hz.includes(q) || removeTones(w.py).includes(removeTones(q)) || w.ru.toLowerCase().includes(q));
+
+  document.getElementById('vocabList').innerHTML = list.map(w => `
+    <div class="vocab-card-row">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="vocab-hz">${w.hz}</span>
+          <span class="vocab-py">${w.py}</span>
+        </div>
+        <button class="audio-icon-btn" onclick="speak('${w.hz}')">🔊</button>
+      </div>
+      <div style="margin-top:4px; font-weight:700;">${w.ru}</div>
+      ${w.example ? `
+        <div class="example-box" style="margin-top:8px;">
+          <span style="font-weight:bold; font-size:1.1rem; font-family:'Noto Serif SC', serif; color:var(--red-bright);">${w.example.hanzi}</span>
+          <button class="audio-icon-btn" style="font-size:0.85rem;" onclick="speak('${w.example.hanzi}')">🔊</button>
+          <span style="color:var(--gold-main); font-weight:700; font-size:0.85rem; margin:0 4px;">[${w.example.pinyin}]</span> — 
+          <span style="color:var(--text-muted); font-size:0.85rem; font-weight:600;">${w.example.ru}</span>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSort = btn.dataset.sort;
+    renderVocabList();
+  });
+});
+document.getElementById('searchInput').addEventListener('input', renderVocabList);
+renderVocabList();
+
+// ============ MULTI-TYPE QUIZ (БАЛАНС 60/30/10) ============
+function runDynamicQuiz(pool, containerId, endCallback) {
+  if (pool.length === 0) return;
+  
+  let weightedPool = [];
+  pool.forEach(w => {
+    const weight = w.status === 'review' ? 3 : 1;
+    for (let i = 0; i < weight; i++) weightedPool.push(w);
+  });
+  weightedPool.sort(() => Math.random() - 0.5);
+
+  let selected = [];
+  for (let w of weightedPool) {
+    if (!selected.includes(w)) selected.push(w);
+    if (selected.length >= 10) break;
+  }
+
+  let qData = selected.map(w => {
+    let rand = Math.random();
+    let type = 0; // 60% выбор
+    if (rand > 0.6 && rand <= 0.9) type = 1; // 30% подстановка
+    else if (rand > 0.9) type = 2; // 10% пиньинь
+
+    if (!w.example && type === 1) type = 0;
+    const others = pool.filter(o => o.hz !== w.hz).sort(() => Math.random() - 0.5).slice(0, 3);
+    return { word: w, type: type, options: [w, ...others].sort(() => Math.random() - 0.5) };
+  });
+
+  let index = 0, score = 0;
+  const container = document.getElementById(containerId);
+
+  window.checkQuizGen = (btn, selHz, corrHz) => {
+    container.querySelectorAll('.quiz-opt-btn').forEach(b => b.disabled = true);
+    if (selHz === corrHz) { score++; btn.classList.add('correct'); }
+    else { btn.classList.add('wrong'); }
+    setTimeout(() => { index++; showQ(); }, 800);
+  };
+
+  window.checkPinyinGen = (corrPy) => {
+    const inp = document.getElementById('pyInpGen');
+    if (!inp) return;
+    const user = removeTones(inp.value);
+    const corr = removeTones(corrPy);
+    if (user.length > 0 && (corr.includes(user) || user.includes(corr))) {
+      score++; inp.style.borderColor = '#27ae60'; inp.style.background = 'rgba(39, 174, 96, 0.2)';
+    } else {
+      inp.style.borderColor = 'var(--red-bright)'; inp.style.background = 'rgba(230, 57, 70, 0.2)';
+      alert(`Неверно. Правильный пиньинь: ${corrPy}`);
+    }
+    setTimeout(() => { index++; showQ(); }, 900);
+  };
+
+  function showQ() {
+    if (index >= qData.length) {
+      container.innerHTML = `
+        <h2 style="color:var(--red-imperial); margin-bottom:10px; position:relative; z-index:2;">Тест Завершён! 🎉</h2>
+        <p style="font-size:1.2rem; margin-bottom:20px; font-weight:700; position:relative; z-index:2;">Счёт: <b>${score}</b> из <b>${qData.length}</b></p>
+        <button class="srs-action-btn btn-know" onclick="${endCallback}" style="width:100%; position:relative; z-index:2;">Пройти снова 🔄</button>
+      `;
+      return;
+    }
+    const q = qData[index];
+    let html = `<div style="font-size:0.9rem; color:var(--text-muted); font-weight:700; position:relative; z-index:2;">Счёт: <b>${score}</b> · Вопрос ${index + 1} из ${qData.length}</div>`;
+
+    if (q.type === 0) {
+      html += `
+        <div style="font-size:1rem; color:var(--gold-main); font-weight:800; margin-top:10px; position:relative; z-index:2;">Выберите перевод:</div>
+        <div class="quiz-hz">${q.word.hz}</div>
+        <div class="quiz-opts">${q.options.map(opt => `<button class="quiz-opt-btn" onclick="checkQuizGen(this, '${opt.hz}', '${q.word.hz}')">${opt.py} — ${opt.ru}</button>`).join('')}</div>
+      `;
+    } else if (q.type === 1) {
+      const cloze = q.word.example.hanzi.replace(q.word.hz, '____');
+      html += `
+        <div style="font-size:1rem; color:var(--gold-main); font-weight:800; margin-top:10px; position:relative; z-index:2;">Вставьте слово:</div>
+        <div style="font-family:'Noto Serif SC', serif; font-size:2.4rem; color:var(--red-imperial); margin:20px 0; font-weight:900; position:relative; z-index:2;">${cloze}</div>
+        <div style="font-size:0.95rem; color:var(--text-muted); font-weight:600; margin-bottom:15px; position:relative; z-index:2;">${q.word.example.ru}</div>
+        <div class="quiz-opts">${q.options.map(opt => `<button class="quiz-opt-btn" onclick="checkQuizGen(this, '${opt.hz}', '${q.word.hz}')">${opt.hz} (${opt.py})</button>`).join('')}</div>
+      `;
+    } else {
+      html += `
+        <div style="font-size:1rem; color:var(--gold-main); font-weight:800; margin-top:10px; position:relative; z-index:2;">Напишите пиньинь (без тонов):</div>
+        <div class="quiz-hz">${q.word.hz}</div>
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text-muted); margin-bottom:15px; position:relative; z-index:2;">${q.word.ru}</div>
+        <input type="text" id="pyInpGen" class="search-input" placeholder="Например: xiexie" style="text-align:center; position:relative; z-index:2;" onkeypress="if(event.key==='Enter') checkPinyinGen('${q.word.py}')">
+        <button class="srs-action-btn btn-know" onclick="checkPinyinGen('${q.word.py}')" style="width:100%; position:relative; z-index:2;">Проверить</button>
+      `;
+    }
+    container.innerHTML = html;
+    if(q.type === 2) setTimeout(()=> document.getElementById('pyInpGen')?.focus(), 100);
+  }
+  showQ();
+}
+
+window.startMainQuiz = () => runDynamicQuiz(vocab, 'quizContainer', 'startMainQuiz()');
+
+// ============ GRAMMAR ============
+const grammarItems = [
+  { 
+    title: "1. Глагол-связка 是 (shì) — «быть, являться»", 
+    rule: "[Субъект] + 是 + [Существительное]", 
+    examples: [
+      { hanzi: "我是学生。", pinyin: "Wǒ shì xuésheng.", ru: "Я студент." },
+      { hanzi: "他是我的老师。", pinyin: "Tā shì wǒ de lǎoshī.", ru: "Он мой учитель." }
+    ], 
+    note: "Не используется перед прилагательными! Для качества используется 很 (hěn)." 
+  },
+  { 
+    title: "2. Притяжательная частица 的 (de)", 
+    rule: "[Обладатель] + 的 + [Предмет]", 
+    examples: [
+      { hanzi: "这是我的书。", pinyin: "Zhè shì wǒ de shū.", ru: "Это моя книга." },
+      { hanzi: "她是我妈妈。", pinyin: "Tā shì wǒ māma.", ru: "Она моя мама." }
+    ], 
+    note: "При близких отношениях (семья, близкие друзья) частицу 的 можно опускать (например: 我妈妈)." 
+  },
+  { 
+    title: "3. Отрицания 不 (bù) и 没 (méi)", 
+    rule: "不 / 没 + [Глагол или Прилагательное]", 
+    examples: [
+      { hanzi: "我不去学校。", pinyin: "Wǒ bù qù xuéxiào.", ru: "Я не иду в школу." },
+      { hanzi: "我没有钱。", pinyin: "Wǒ méiyǒu qián.", ru: "У меня нет денег." }
+    ], 
+    note: "不 используется для настоящего/будущего времени и привычек. 没 — для прошлого времени и ВСЕГДА с глаголом 有." 
+  },
+  { 
+    title: "4. Общий вопрос с частицей 吗 (ma)", 
+    rule: "[Утвердительное предложение] + 吗？", 
+    examples: [
+      { hanzi: "你是中国人吗？", pinyin: "Nǐ shì Zhōngguórén ma?", ru: "Ты китаец?" },
+      { hanzi: "你好吗？", pinyin: "Nǐ hǎo ma?", ru: "Как дела?" }
+    ], 
+    note: "Порядок слов в предложении абсолютно не меняется, просто добавляется 吗 в конец." 
+  },
+  { 
+    title: "5. Вопрос «А ты? / Где...?» с частицей 呢 (ne)", 
+    rule: "[Субъект] + 呢？", 
+    examples: [
+      { hanzi: "我很好，你呢？", pinyin: "Wǒ hěn hǎo, nǐ ne?", ru: "У меня всё хорошо, а у тебя?" },
+      { hanzi: "我的书呢？", pinyin: "Wǒ de shū ne?", ru: "Где моя книга?" }
+    ], 
+    note: "Если используется одно существительное с 呢, это означает вопрос «Где это находится?»." 
+  },
+  { 
+    title: "6. Глагол владения и наличия 有 (yǒu)", 
+    rule: "[Субъект] + 有 + [Объект]", 
+    examples: [
+      { hanzi: "我有一个手机。", pinyin: "Wǒ yǒu yī gè shǒujī.", ru: "У меня есть телефон." },
+      { hanzi: "桌子上有一个杯子。", pinyin: "Zhuōzi shàng yǒu yī gè bēizi.", ru: "На столе есть стакан." }
+    ], 
+    note: "Отрицание ТОЛЬКО через 没 — 没有." 
+  },
+  { 
+    title: "7. Прилагательные с наречием 很 (hěn)", 
+    rule: "[Субъект] + 很 + [Прилагательное]", 
+    examples: [
+      { hanzi: "今天很热。", pinyin: "Jīntiān hěn rè.", ru: "Сегодня жарко." },
+      { hanzi: "汉语很很有趣。", pinyin: "Hànyǔ hěn yǒuqù.", ru: "Китайский язык интересный." }
+    ], 
+    note: "В таких предложениях глагол 是 не ставится! 很 часто связывает субъект и прилагательное без сильного акцента на «очень»." 
+  },
+  { 
+    title: "8. Выражение слишком... 太……了 (tài...le)", 
+    rule: "太 + [Прилагательное] + 了", 
+    examples: [
+      { hanzi: "太好了！", pinyin: "Tài hǎo le!", ru: "Замечательно! (Слишком хорошо!)" },
+      { hanzi: "这个太贵了。", pinyin: "Zhège tài guì le.", ru: "Это слишком дорого." }
+    ], 
+    note: "Используется для выражения эмоций, восхищения или недовольства." 
+  },
+  { 
+    title: "9. Модальные глаголы 想 (xiǎng), 会 (huì), 能 (néng)", 
+    rule: "[Субъект] + 想 / 会 / 能 + [Глагол]", 
+    examples: [
+      { hanzi: "我想喝茶。", pinyin: "Wǒ xiǎng hē chá.", ru: "Я хочу выпить чаю (желание)." },
+      { hanzi: "我会说汉语。", pinyin: "Wǒ huì shuō Hànyǔ.", ru: "Я умею говорить по-китайски (навык)." },
+      { hanzi: "我能坐这儿吗？", pinyin: "Wǒ néng zuò zhè'er ma?", ru: "Могу я сесть сюда? (физическая возможность/разрешение)" }
+    ], 
+    note: "想 — хотеть/планировать, 会 — уметь (выучил), 能 — мочь (есть возможность)." 
+  },
+  { 
+    title: "10. Указание места с 在 (zài) — «находиться в/на»", 
+    rule: "[Субъект] + 在 + [Место] + [Глагол]", 
+    examples: [
+      { hanzi: "表在桌子上。", pinyin: "Biǎo zài zhuōzi shàng.", ru: "Часы на столе." },
+      { hanzi: "我在医院工作。", pinyin: "Wǒ zài yīyuàn gōngzuò.", ru: "Я работаю в больнице." }
+    ], 
+    note: "В китайском языке МЕСТО всегда указывается ПЕРЕД действием (где → что делает)." 
+  },
+  { 
+    title: "11. Предлог времени (Когда совершается действие)", 
+    rule: "[Субъект] + [Время] + [Глагол]", 
+    examples: [
+      { hanzi: "我八点上班。", pinyin: "Wǒ bā diǎn shàngbān.", ru: "Я иду на работу в 8 часов." },
+      { hanzi: "我们明天去看电影。", pinyin: "Wǒmen míngtiān qù kàn diànyǐng.", ru: "Завтра мы пойдем смотреть фильм." }
+    ], 
+    note: "Время ставится строго ДО глагола (либо в самом начале предложения, либо сразу после субъекта)." 
+  },
+  { 
+    title: "12. Завершённость действия с частицей 了 (le)", 
+    rule: "[Глагол] + 了 + [Объект]", 
+    examples: [
+      { hanzi: "我吃了米饭。", pinyin: "Wǒ chī le mǐfàn.", ru: "Я поел рис." },
+      { hanzi: "他买了不少衣服。", pinyin: "Tā mǎi le bùshǎo yīfu.", ru: "Он купил немало одежды." }
+    ], 
+    note: "Показывает, что действие уже произошло и завершилось." 
+  },
+  { 
+    title: "13. Длительное действие (Процесс прямо сейчас) с 正在 / 呢", 
+    rule: "[Субъект] + 在 / 正在 + [Глагол] + (呢)", 
+    examples: [
+      { hanzi: "他在打电话呢。", pinyin: "Tā zài dǎ diànhuà ne.", ru: "Он (сейчас) говорит по телефону." },
+      { hanzi: "我在学习汉语。", pinyin: "Wǒ zài xuéxí Hànyǔ.", ru: "Я учу китайский язык (в данный момент)." }
+    ], 
+    note: "Аналог Present Continuous в английском языке." 
+  },
+  { 
+    title: "14. Предложения акцента 是……的 (shì...de)", 
+    rule: "[Субъект] + 是 + [Время/Место/Способ] + [Глагол] + 的", 
+    examples: [
+      { hanzi: "我是坐飞机来的。", pinyin: "Wǒ shì zuò fēijī lái de.", ru: "Я прилетел именно на самолёте (акцент на способ)." },
+      { hanzi: "我们是在北京认识的。", pinyin: "Wǒmen shì zài Běijīng rènshi de.", ru: "Мы познакомились именно в Пекине (акцент на место)." }
+    ], 
+    note: "Используется, когда сам факт события уже известен, и нужно подчеркнуть КОГДА, ГДЕ или КАК это произошло." 
+  },
+  { 
+    title: "15. Предложение / Согласие с модальной частицей 吧 (ba)", 
+    rule: "[Предложение] + 吧", 
+    examples: [
+      { hanzi: "我们走吧！", pinyin: "Wǒmen zǒu ba!", ru: "Давай пойдём!" },
+      { hanzi: "喝点水吧。", pinyin: "Hē diǎn shuǐ ba.", ru: "Выпей немного воды (мягкое предложение)." }
+    ], 
+    note: "Смягчает просьбу или призыв к совместному действию («давай...»)." 
+  }
+];
+
+document.getElementById('grammarList').innerHTML = grammarItems.map(item => `
+  <div class="lesson-card">
+    <div class="lesson-title" style="position:relative; z-index:2;">${item.title}</div>
+    <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px; font-weight:600; position:relative; z-index:2;"><b>Формула:</b> ${item.rule}</div>
+    ${item.examples.map(ex => `
+      <div class="example-box">
+        <strong style="font-family:'Noto Serif SC', serif; color:var(--red-imperial); font-size:1.2rem;">${ex.hanzi}</strong>
+        <button class="audio-icon-btn" onclick="speak('${ex.hanzi}')">🔊</button><br>
+        <small style="color:var(--gold-main); font-weight:700;">${ex.pinyin}</small><br>
+        <span style="font-size:0.9rem; font-weight:600;">${ex.ru}</span>
+      </div>
+    `).join('')}
+  </div>
+`).join('');
+
+// ============ DIALOGUES ============
+document.getElementById('dialoguesList').innerHTML = DIALOGUES.map(d => `
+  <div class="lesson-card">
+    <div class="lesson-title" style="margin-bottom:12px; position:relative; z-index:2;">💬 ${d.title}</div>
+    ${d.lines.map(l => `
+      <div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed var(--border-gold); position:relative; z-index:2;">
+        <strong style="font-family:'Noto Serif SC', serif; font-size:1.2rem; color:var(--red-bright)">${l.hz}</strong> <button class="audio-icon-btn" onclick="speak('${l.hz}')">🔊</button><br>
+        <span style="color:var(--gold-main); font-size:0.9rem; font-weight:700;">${l.py}</span><br>
+        <span style="color:var(--text); font-size:0.9rem; font-weight:600;">${l.ru}</span>
+      </div>
+    `).join('')}
+  </div>
+`).join('');
+
+// ============ LESSONS ============
+const LESSON_PASSWORD = 'hsk3mes';
+const LESSON_DATA = [
+  { id: 1, title: 'Урок 1: Приветствия', desc: 'Базовые фразы вежливости.' },
+  { id: 2, title: 'Урок 2: Местоимения', desc: 'Я, ты, он, она и семья.' }
+];
+
+document.getElementById('lessonLoginBtn').addEventListener('click', () => {
+  if (document.getElementById('lessonPassword').value === LESSON_PASSWORD) {
+    document.getElementById('lessonLogin').style.display = 'none';
+    document.getElementById('lessonContent').style.display = 'block';
+    renderLessons();
+  } else { document.getElementById('lessonError').style.display = 'block'; }
+});
+document.getElementById('lessonLogoutBtn').addEventListener('click', () => {
+  document.getElementById('lessonContent').style.display = 'none';
+  document.getElementById('lessonLogin').style.display = 'block';
+});
+
+function renderLessons() {
+  document.getElementById('lessonListView').innerHTML = LESSON_DATA.map(l => {
+    const lWords = vocab.filter(w => w.lesson === l.id);
+    const learned = lWords.filter(w => w.status === 'learned').length;
+    const pct = lWords.length > 0 ? Math.round(learned / lWords.length * 100) : 0;
+    return `
+      <div class="lesson-card">
+        <div style="display:flex; justify-content:space-between; position:relative; z-index:2;">
+          <span class="lesson-title">${l.title}</span>
+          <span style="font-size:0.9rem; font-weight:800; color:var(--gold-main);">${learned}/${lWords.length}</span>
+        </div>
+        <div style="font-size:0.9rem; color:var(--text-muted); font-weight:600; margin-bottom:8px; position:relative; z-index:2;">${l.desc}</div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="lesson-actions" style="position:relative; z-index:2;">
+          <button class="lesson-btn" onclick="startLessonTrain(${l.id})">🃏 Карточки</button>
+          <button class="lesson-btn primary" onclick="startLessonQuizFlow(${l.id})">✏️ Тест</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function startLessonTrain(id) {
+  filterLessonId = id; currentCardIndex = 0;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('.tab-btn[data-tab="cards"]').classList.add('active');
+  document.getElementById('cards').classList.add('active');
+  updateCard();
+}
+
+window.currentLessonQuizId = null;
+window.startLessonQuizFlow = (id) => {
+  if (id) window.currentLessonQuizId = id;
+  const pool = vocab.filter(w => w.lesson === window.currentLessonQuizId);
+  document.getElementById('lessonListView').style.display = 'none';
+  document.getElementById('lessonQuizView').style.display = 'block';
+  document.getElementById('lessonQuizTitle').textContent = `Тест: ${LESSON_DATA.find(l=>l.id===window.currentLessonQuizId).title}`;
+  runDynamicQuiz(pool, 'lessonQuizContainer', 'startLessonQuizFlow()');
+};
+
+window.closeLessonQuiz = () => {
+  document.getElementById('lessonQuizView').style.display = 'none';
+  document.getElementById('lessonListView').style.display = 'block';
+};
+
+// ============ TABS NAVIGATION ============
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    
+    if (btn.dataset.tab !== 'cards') filterLessonId = null;
+    const p = document.getElementById(btn.dataset.tab);
+    if (p) {
+      p.classList.add('active');
+      if (btn.dataset.tab === 'quiz') window.startMainQuiz();
+      if (btn.dataset.tab === 'cards') updateCard();
+    }
+  });
+});
+
+// ============ SPLASH SCREEN ANIMATION ============
+let splashProgress = 0;
+const splashInterval = setInterval(() => {
+  splashProgress += Math.random() * 15 + 10;
+  if (splashProgress > 100) splashProgress = 100;
+  const bar = document.getElementById('splash-bar');
+  if (bar) bar.style.width = `${splashProgress}%`;
+  
+  if (splashProgress >= 100) {
+    clearInterval(splashInterval);
+    setTimeout(() => {
+      const splash = document.getElementById('splash');
+      if (splash) {
+        splash.style.opacity = '0';
+        setTimeout(() => splash.style.display = 'none', 400);
+      }
+    }, 200);
+  }
+}, 80);
+
+updateSRSStats();
+updateCard();
+</script>
+</body>
+</html>
